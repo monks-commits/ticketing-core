@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>Редактор сеансу — VA Admin</title>
-<!-- VA Seance Editor V1.8 UNIVERSAL ZOOM/FULLSCREEN + OPERA AMPHITHEATRE FIX + PRICE COLOR PALETTE + UNIVERSAL LODGE KEYS — 2026-09-16 -->
+<!-- VA Seance Editor V1.8.2: V1.8 base + exclude quota seats (other operator; price null, sale false); 2026-11-30 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">    
  
 <style>
@@ -251,6 +251,15 @@ textarea{
 
 .btn-neutral:hover{
   background:var(--neutral-hover);
+}
+
+/* VA V1.8.1 — remove a single row from the current seance quota */
+.btn-danger{
+  background:var(--danger);
+  color:#fff;
+}
+.btn-danger:hover{
+  background:var(--danger-hover);
 }
 
 .rule-list,
@@ -634,6 +643,50 @@ Seance ID — технічний ключ.
         </div>
 
         <div class="note">Для суцільних рядів. Наприклад: P1-3, P4-8.</div>
+      </section>
+
+      <section class="card" id="vaRemoveQuotaRowCard">
+        <h2>🔒 Вивести місця з квоти VA</h2>
+        <p>Місця іншого оператора залишаються фізично на схемі, але стають <b>без ціни та заблокованими для продажу VA</b>.</p>
+        <div class="row">
+          <div class="field">
+            <label for="vaQuotaRemoveZone">Зона</label>
+            <select id="vaQuotaRemoveZone">
+              <option value="P">Партер</option>
+              <option value="A">Амфітеатр</option>
+              <option value="B">Балкон</option>
+              <option value="L">Лівий балкон</option>
+              <option value="R">Правий балкон</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="vaQuotaRemoveRow">Номер ряду</label>
+            <input id="vaQuotaRemoveRow" type="number" min="1" step="1" placeholder="наприклад, 3">
+          </div>
+          <div class="field field--grow">
+            <label for="vaQuotaRemoveMode">Що виключити</label>
+            <select id="vaQuotaRemoveMode" onchange="vaUpdateQuotaSelectionFields()">
+              <option value="row">Увесь ряд</option>
+              <option value="range">Діапазон місць</option>
+              <option value="list">Окремі місця</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" id="vaQuotaRangeFields" style="display:none">
+          <div class="field"><label for="vaQuotaFromSeat">Місця від</label><input id="vaQuotaFromSeat" type="number" min="1" step="1" placeholder="від"></div>
+          <div class="field"><label for="vaQuotaToSeat">Місця до</label><input id="vaQuotaToSeat" type="number" min="1" step="1" placeholder="до"></div>
+        </div>
+        <div class="row" id="vaQuotaListFields" style="display:none">
+          <div class="field field--grow"><label for="vaQuotaSeatNumbers">Номери місць через кому</label><input id="vaQuotaSeatNumbers" type="text" placeholder="наприклад, 2, 5, 11"></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-danger" type="button" onclick="vaExcludeQuotaSelection()">🔒 Вивести з квоти і заблокувати</button>
+        </div>
+        <div class="note">
+          Приклад: нова квота має ряд 4 замість 3. Спочатку додайте ряд 4 у «Правило по рядах», потім тут виберіть Партер → 3 → «Увесь ряд».
+          У правій колонці «Seat overrides» місця іншого оператора будуть позначені ❌, без ціни.
+          Зміни з'являться в базі тільки після «Зберегти». Не змінюйте квоту за наявності продажів, HOLD чи броні на цих місцях.
+        </div>
       </section>
 
       <section class="card">
@@ -2928,6 +2981,171 @@ function addRule(){
   render();
   renderPreview();
 }
+
+// VA V1.8.2 — remove seats from VA quota without exposing them to sale.
+// Physical hall geometry is never changed. Outside operator seats are explicit
+// sale=false + price=null overrides, even when a parent row rule has a price.
+function vaIsRowPricingKey(key, zoneCode, row){
+  const m = String(key).match(/^([A-Z]+)(\d+)-(\d+)$/i);
+  return !!m && m[1].toUpperCase() === zoneCode &&
+    Number(m[2]) <= row && row <= Number(m[3]);
+}
+function vaIsSeatOfRow(key, zoneCode, row){
+  const m = String(key).match(/^([A-Z]+)(\d+)-M(\d+)$/i);
+  return !!m && m[1].toUpperCase() === zoneCode && Number(m[2]) === row;
+}
+function vaQuotaBlockValue(){
+  return { price:null, color:null, sale:false, block_reason:"other_operator_quota" };
+}
+
+// A pure function. Does not change source input data or call the server.
+// For whole-row exclusion split/erase pricing rules, for individual seats retain
+// row pricing and override just the chosen physical seat keys.
+function vaPlanQuotaExclusion(pricing, overrides, zoneCode, row, targetKeys, wholeRow){
+  const nextPricing = {};
+  const nextOverrides = { ...(overrides || {}) };
+  let removedRules = 0, splitRules = 0, replacedOverrides = 0;
+  const affected = new Set(targetKeys);
+  if (!affected.size) throw new Error("Немає вибраних місць.");
+
+  function appendRule(key, value){
+    if (Object.prototype.hasOwnProperty.call(nextPricing, key)) {
+      throw new Error(`Перетин правил: ${key}. Операцію зупинено.`);
+    }
+    nextPricing[key] = value;
+  }
+  for (const [key, rule] of Object.entries(pricing || {})){
+    if (!wholeRow || !vaIsRowPricingKey(key, zoneCode, row)){
+      appendRule(key, rule);
+      continue;
+    }
+    removedRules++;
+    const m = String(key).match(/^([A-Z]+)(\d+)-(\d+)$/i);
+    const first = Number(m[2]), last = Number(m[3]);
+    if (first < row) { appendRule(`${m[1]}${first}-${row - 1}`, rule); splitRules++; }
+    if (last > row) { appendRule(`${m[1]}${row + 1}-${last}`, rule); splitRules++; }
+  }
+  for (const key of affected) {
+    if (Object.prototype.hasOwnProperty.call(nextOverrides, key)) replacedOverrides++;
+    nextOverrides[key] = vaQuotaBlockValue();
+  }
+  return { pricing:nextPricing, seat_overrides:nextOverrides,
+    removedRules, splitRules, replacedOverrides, blockedSeats:affected.size };
+}
+
+function vaUpdateQuotaSelectionFields(){
+  const mode = document.getElementById("vaQuotaRemoveMode")?.value || "row";
+  const range = document.getElementById("vaQuotaRangeFields");
+  const list = document.getElementById("vaQuotaListFields");
+  if (range) range.style.display = mode === "range" ? "flex" : "none";
+  if (list) list.style.display = mode === "list" ? "flex" : "none";
+}
+function vaReadSeatNumbers(mode){
+  if (mode === "row") return null;
+  if (mode === "range"){
+    const a = document.getElementById("vaQuotaFromSeat")?.value;
+    const b = document.getElementById("vaQuotaToSeat")?.value;
+    if (!a || !b || !/^\d+$/.test(a) || !/^\d+$/.test(b))
+      throw new Error("Вкажіть обидва номери місць діапазону.");
+    const first = Number(a), last = Number(b);
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 1 || last < first || last-first > 10000)
+      throw new Error("Невірний діапазон місць.");
+    return Array.from({length:last-first+1}, (_,i)=>first+i);
+  }
+  if (mode === "list"){
+    const raw = document.getElementById("vaQuotaSeatNumbers")?.value.trim() || "";
+    if (!/^\d+(?:[\s,;]+\d+)*$/.test(raw))
+      throw new Error("Вкажіть номери через кому, наприклад: 2, 5, 11.");
+    const nums = [...new Set(raw.split(/[\s,;]+/).map(Number))];
+    if (!nums.length || nums.some(n => !Number.isSafeInteger(n) || n<1))
+      throw new Error("Невірні номери місць.");
+    return nums;
+  }
+  throw new Error("Невідомий режим вибору місць.");
+}
+
+async function vaExcludeQuotaSelection(){
+  const zoneInput = document.getElementById("vaQuotaRemoveZone");
+  const rowInput = document.getElementById("vaQuotaRemoveRow");
+  const mode = document.getElementById("vaQuotaRemoveMode")?.value || "row";
+  const rowRaw = String(rowInput?.value || "").trim();
+  const rowNumber = Number(rowRaw);
+  if (!zoneInput?.value || !/^\d+$/.test(rowRaw) || !Number.isSafeInteger(rowNumber) || rowNumber < 1){
+    alert("Оберіть зону та вкажіть номер ряду цілим додатним числом.");
+    return;
+  }
+  if (!CURRENT_PREVIEW_HALL){ alert("Спочатку завантажте схему залу."); return; }
+  if (!seanceId.value.trim()){ alert("Спочатку виберіть або створіть сеанс."); return; }
+  const zoneCode = pricingZoneCodeForCurrentHall(zoneInput.value, rowNumber, rowNumber);
+  const hallKeys = [...collectVASeatKeys(CURRENT_PREVIEW_HALL)];
+  const hallRowKeys = hallKeys.filter(key => vaIsSeatOfRow(key, zoneCode, rowNumber));
+  if (!hallRowKeys.length){
+    alert(`У схемі немає місць ряду ${zoneCode}${rowNumber}. Перевірте зону та ряд.`);
+    return;
+  }
+  let targetKeys;
+  try {
+    const numbers = vaReadSeatNumbers(mode);
+    if (numbers === null){
+      targetKeys = hallRowKeys;
+    } else {
+      const rowSeatMap = new Map(hallRowKeys.map(key => [Number(key.match(/-M(\d+)$/i)[1]), key]));
+      const missing = numbers.filter(num => !rowSeatMap.has(num));
+      if (missing.length) throw new Error(`У цьому ряду немає місць: ${missing.join(", ")}.`);
+      targetKeys = numbers.map(num => rowSeatMap.get(num));
+    }
+  } catch(e) { alert(e.message); return; }
+
+  let plan;
+  try {
+    plan = vaPlanQuotaExclusion(data.pricing, data.seat_overrides,
+      zoneCode, rowNumber, targetKeys, mode === "row");
+  } catch(e){ alert(`Операцію зупинено: ${e.message}`); return; }
+
+  const beforePricing = data.pricing;
+  const beforeOverrides = data.seat_overrides;
+  const beforeStats = getVACapacityStats();
+  const set = new Set(targetKeys);
+  const otherKeys = hallKeys.filter(key => !set.has(key));
+  const otherBefore = otherKeys.map(key => JSON.stringify(previewSeatState(key)));
+  data.pricing = plan.pricing;
+  data.seat_overrides = plan.seat_overrides;
+  let mismatch = "";
+  try {
+    mismatch = otherKeys.find((key,i) => JSON.stringify(previewSeatState(key)) !== otherBefore[i]) || "";
+    if (!mismatch && targetKeys.some(key => {
+      const state = previewSeatState(key);
+      return state.price != null || state.sale !== false;
+    })) mismatch = "Блокування вибраних місць не спрацювало";
+  } finally {
+    data.pricing = beforePricing;
+    data.seat_overrides = beforeOverrides;
+  }
+  if (mismatch){
+    alert(`Операцію зупинено: змінилося стороннє місце або правило (${mismatch}). Жодних змін не зроблено.`);
+    return;
+  }
+  const label = mode === "row" ? `увесь ряд ${zoneCode}${rowNumber}` : `${targetKeys.length} місць ряду ${zoneCode}${rowNumber}`;
+  const isLive = ["published", "sales_open"].includes(showStatus?.value || "");
+  const ok = confirm(
+    (isLive ? "УВАГА! Сеанс уже опублікований. Не змінюйте місця з продажами, HOLD або бронею без перевірки!\n\n" : "") +
+    `ВИВЕСТИ З КВОТИ VA: ${label}?\n` +
+    `Seance ID: ${seanceId.value.trim()}\n\n` +
+    `Заблокувати місць: ${targetKeys.length}\n` +
+    `Зняти/розділити правил: ${plan.removedRules}\n` +
+    `Попередній випуск VA: ${beforeStats.released}\n\n` +
+    "На схемі місця будуть СІРІ, БЕЗ ЦІНИ, ЗАБОРОНЕНІ для VA.\n" +
+    "Збереження в БД тільки після «Зберегти»."
+  );
+  if (!ok) return;
+  data.pricing = plan.pricing;
+  data.seat_overrides = plan.seat_overrides;
+  render();
+  await renderPreview();
+  const after = getVACapacityStats();
+  alert(`✅ Виключено з квоти: ${targetKeys.length} місць.\nВипуск VA: ${beforeStats.released} → ${after.released}.\nЗаборонено: ${after.blocked}.\n\nПеревірте схему та натисніть «Зберегти».`);
+}
+
 function addSeatSegment(){
   const rowFrom = Number(segFromRow.value);
   const rowTo = Number(segToRow.value);
@@ -3165,7 +3383,7 @@ function render(){
         .map(([k, r]) => `
           <div class="rule-row">
             <b>${k}</b>
-            <span>${r.price ?? "—"} грн</span>
+            <span>${r.price == null ? "без ціни" : `${r.price} грн`}</span>
             <span class="color-chip" style="background:${r.color || "#fff"}"></span>
             <span>${r.sale === false ? "❌" : "✔"}</span>
           </div>
