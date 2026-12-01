@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal</title>
+<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal · Workspace Split 1</title>
 <style>
 :root{--bg:#071426;--panel:#102641;--p2:#091d33;--line:#294563;--text:#f7fbff;--muted:#b4c5d8;--blue:#358eff;--green:#1caa67;--yellow:#ecc14d;--red:#d96262}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
@@ -14,20 +14,23 @@ main{max-width:1520px;margin:auto;padding:22px}.top{display:flex;align-items:fle
 .direct-preview{display:grid;grid-template-columns:minmax(110px,200px) minmax(0,1fr);gap:15px;align-items:start}.direct-preview img,.direct-preview video{width:100%;max-height:250px;object-fit:contain;background:var(--p2);border-radius:8px}#directLink{overflow-wrap:anywhere;margin-top:8px}summary{cursor:pointer;color:var(--muted);font-weight:700}#directLegacy summary{padding:10px} @media(max-width:600px){.direct-preview{grid-template-columns:1fr}.direct-preview img,.direct-preview video{max-width:200px}}
 
 #directLegacy > .kpis,#directLegacy > .work,#directLegacy > .grid > section:first-child{display:none!important} #directLegacy > .grid{grid-template-columns:1fr}
+body:not(.directory-mode) #directLegacy,body:not(.directory-mode) #recipientDirectory,body.directory-mode #directDesk{display:none!important}
+body.directory-mode #directLegacy > summary,body.directory-mode #directLegacy > .flex{display:none!important}
+#recipientRows{max-height:45vh;overflow:auto}.directory-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.directory-item:last-child{border:0}.directory-item .name{overflow-wrap:anywhere}.directory-item .flex{flex-shrink:0}
 </style>
 </head>
-<body><main>
+<body><script>if(new URLSearchParams(location.search).get('view')==='recipients')document.body.classList.add('directory-mode');</script><main>
 <div class="top">
- <div class="title"><h1>📣 VA · Facebook · адресати</h1><p>Адресат → готова продукція → відправлення</p></div>
- <div class="flex"><a class="btn soft" href="./advertising-office.html">← Рекламний відділ</a><a class="btn soft" href="./marketing.html" target="_blank" rel="noopener">Marketing</a><button class="btn" id="exportBtn">⬇ Зберегти архів JSON</button><label class="btn fileinput">⬆ Відновити з JSON<input type="file" id="importFile" accept="application/json,.json" /></label></div>
+ <div class="title"><h1 id="workspaceTitle">📦 VA · Розповсюдження</h1><p id="workspaceSubtitle">Готова продукція → адресат → відправлення</p></div>
+ <div class="flex"><a class="btn soft" href="./advertising-office.html">← Рекламний відділ</a><a class="btn soft" id="switchWorkspace" href="./facebook-groups.html?view=recipients">Рекламні канали</a><a class="btn soft" href="./advertising-office.html?view=planning">Черга / API</a><a class="btn soft" href="./marketing.html" target="_blank" rel="noopener">Marketing</a><button class="btn" id="exportBtn">⬇ Зберегти архів JSON</button><label class="btn fileinput">⬆ Відновити з JSON<input type="file" id="importFile" accept="application/json,.json" /></label></div>
 </div>
 <div class="notice" id="storageWarning">Облік підготовки — автоматично в Marketing. Фактичне відправлення та схвалення підтверджуються у Facebook. Реєстр і журнал поки зберігаються у цьому браузері.</div>
 <div id="statusMessage" aria-live="polite"></div>
 <section class="card" id="directDesk">
 <h2>Розповсюдження · готова продукція</h2>
 <div class="grid">
- <div class="field"><label for="directRecipient">1. Оберіть групу / адресата</label><select id="directRecipient"></select><input id="directGroupSearch" type="search" autocomplete="off" placeholder="Пошук групи або сторінки"/><div id="directRecipientState" class="hint"></div><a id="directGroupUrl" class="hint hidden" target="_blank" rel="noopener noreferrer">Відкрити адресата</a></div>
- <div class="field"><label for="directMaterial">2. Оберіть готовий матеріал</label><select id="directMaterial"></select><input id="directSearch" type="search" autocomplete="off" placeholder="Пошук матеріалу"/><div class="flex"><button class="btn soft small" id="directRefresh">Оновити склад</button><span id="directLoadState" class="hint" role="status"></span></div></div>
+ <div class="field"><label for="directMaterial">1. Оберіть готовий матеріал</label><select id="directMaterial"></select><input id="directSearch" type="search" autocomplete="off" placeholder="Пошук матеріалу"/><div class="flex"><button class="btn soft small" id="directRefresh">Оновити склад</button><span id="directLoadState" class="hint" role="status"></span></div></div>
+ <div class="field"><label for="directRecipient">2. Оберіть адресата Facebook</label><select id="directRecipient"></select><input id="directGroupSearch" type="search" autocomplete="off" placeholder="Пошук групи або сторінки"/><div id="directRecipientState" class="hint"></div><a id="directGroupUrl" class="hint hidden" target="_blank" rel="noopener noreferrer">Відкрити адресата</a></div>
 </div>
 <div class="direct-preview" style="margin-top:15px"><div id="directMedia"></div><div style="min-width:0"><h3 id="directTitle">Оберіть матеріал</h3><div class="text-preview" id="directText"></div><div class="hint" id="directLink"></div></div></div>
 <div class="flex" style="margin-top:14px"><button class="btn" id="directAssign" disabled>3. Присвоїти індивідуальне посилання</button><button class="btn primary" id="directCopyLink" disabled>Копіювати готовий допис</button><button class="btn soft" id="directOpen" disabled>Відкрити Facebook</button></div>
@@ -36,6 +39,7 @@ main{max-width:1520px;margin:auto;padding:22px}.top{display:flex;align-items:fle
 <details style="margin-top:8px"><summary>Ручний спосіб (для матеріалів без публічної картки)</summary><div class="flex" style="margin-top:8px"><button class="btn soft" id="directManual" disabled>Копіювати текст + відкрити Facebook</button><button class="btn soft" id="directImage" disabled>Копіювати зображення</button><a class="btn soft hidden" id="directFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div></details>
 
 </section>
+<section class="card" id="recipientDirectory"><h2>Рекламні канали · Facebook</h2><p class="hint">Довідник груп, сторінок і профілів. Виключення з розсилок не видаляє історію або індивідуальні посилання. Telegram буде підключено окремим етапом.</p><div class="field"><label for="recipientSearch">Пошук адресата</label><input id="recipientSearch" placeholder="Назва, адреса, тематика" autocomplete="off"></div><p class="hint" id="recipientCount"></p><div id="recipientRows"></div></section>
 <details id="directLegacy" style="margin-top:18px"><summary>Довідник адресатів (за потреби)</summary><div class="flex" style="margin:10px 0"><button class="btn" id="directEditRecipient">Редагувати обраного адресата</button></div>
 <div class="kpis"><div class="kpi"><small>Адресатів у реєстрі</small><b id="kTotal">0</b></div><div class="kpi"><small>Не виключені</small><b id="kAllowed">0</b></div><div class="kpi"><small>Обрано для матеріалу</small><b id="kSelected">0</b></div><div class="kpi"><small>Опубліковано</small><b id="kPublished">0</b></div><div class="kpi"><small>На модерації</small><b id="kPending">0</b></div></div>
 <div class="grid">
@@ -117,6 +121,7 @@ main{max-width:1520px;margin:auto;padding:22px}.top{display:flex;align-items:fle
 </main>
 <script>
 'use strict';
+const DIRECTORY_MODE=new URLSearchParams(location.search).get("view")==="recipients";
 const KEY='va_fb_groups_desk_v1', BRIDGE_KEY='va_fb_groups_handoff_v1';
 // Allow recipient selection before creating a campaign; no publishing happens.
 const DRAFT_TARGET_KEY='__draft__';
@@ -573,7 +578,7 @@ $('financeLoginBtn').onclick=financeLogin;
 $('financeRefreshBtn').onclick=refreshFinance;
 $('financeLogoutBtn').onclick=financeLogout;
 $('financePassword').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();financeLogin();}});
-load();if(db.groups.length===0){db.groups.push({id:id(),name:'Група 1107907784152777',url:'https://www.facebook.com/groups/1107907784152777/',policy:'unknown',priority:'high',excluded:false,tags:'Кривий Ріг',notes:'Додана з наданого посилання; умови розміщення слід перевірити',updatedAt:new Date().toISOString()});save()}importBridge();if(!selectedCampaign)selectedCampaign=db.campaigns[0]?.id||null;if(!selectedGroup)selectedGroup=db.groups[0]?.id||null;renderCampaigns();render();
+load();if(db.groups.length===0){db.groups.push({id:id(),name:'Група 1107907784152777',url:'https://www.facebook.com/groups/1107907784152777/',policy:'unknown',priority:'high',excluded:false,tags:'Кривий Ріг',notes:'Додана з наданого посилання; умови розміщення слід перевірити',updatedAt:new Date().toISOString()});save()}if(!DIRECTORY_MODE)importBridge();if(!selectedCampaign)selectedCampaign=db.campaigns[0]?.id||null;if(!selectedGroup)selectedGroup=db.groups[0]?.id||null;renderCampaigns();render();
 
 // Direct Distribution 2 · Simple: same warehouse, same registry, same link identities.
 let directWarehouse=[], directBusy=false, directSelected='', directRecipient='';
@@ -750,7 +755,25 @@ window.addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;try{con
 // Keep the advanced registry usable; refresh the direct selector after legacy edits.
 $('directLegacy').addEventListener('toggle',()=>{if(!$('directLegacy').open)directRender();});
 $('saveGroupBtn').addEventListener('click',directRender);$('bulkImportBtn').addEventListener('click',directRender);
-directRender();directLoad();
+function renderRecipientDirectory(){
+ if(!DIRECTORY_MODE)return;
+ const q=$('recipientSearch').value.trim().toLowerCase();
+ const groups=db.groups.filter(g=>[g.name,g.url,g.tags,g.notes].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'uk'));
+ $('recipientCount').textContent=`Показано ${groups.length} із ${db.groups.length} · доступні для розсилок: ${db.groups.filter(g=>!isBlocked(g)).length}`;
+ $('recipientRows').innerHTML=groups.map(g=>`<div class="directory-item"><div><div class="name">${safe(g.name)}</div><div class="group-info">${safe(g.url)}</div><span class="tag ${isBlocked(g)?'bad':'ok'}">${isBlocked(g)?'Виключено':safe(POLICY[g.policy]||g.policy)}</span><span class="tag">${safe(PRIORITY[g.priority]||'')}</span></div><div class="flex"><button class="btn soft" data-recipient-edit="${safe(g.id)}">Редагувати</button><button class="btn soft" data-recipient-open="${safe(g.id)}">Відкрити</button></div></div>`).join('')||'<p class="hint">Адресатів не знайдено.</p>';
+}
+if(DIRECTORY_MODE){
+ $('workspaceTitle').textContent='📣 VA · Рекламні канали';$('workspaceSubtitle').textContent='Довідник адресатів';$('switchWorkspace').textContent='Розповсюдження';$('switchWorkspace').href='./facebook-groups.html?view=distribution';
+ $('directLegacy').open=true;
+ $('recipientSearch').addEventListener('input',renderRecipientDirectory);
+ $('recipientRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=db.groups.find(x=>x.id===(b.dataset.recipientEdit||b.dataset.recipientOpen));if(!g)return;if(b.dataset.recipientEdit){groupEdit(g);$('groupName').scrollIntoView({block:'center'});}else if(b.dataset.recipientOpen)window.open(g.url,'_blank','noopener,noreferrer');});
+ for(const n of ['saveGroupBtn','bulkImportBtn'])$(n).addEventListener('click',renderRecipientDirectory);
+ // Restore is asynchronous, so re-render after the existing import handler settles.
+ const originalImport=$('importFile').onchange;
+ $('importFile').onchange=async e=>{await originalImport(e);renderRecipientDirectory();};
+ window.addEventListener('storage',e=>{if(e.key===KEY)renderRecipientDirectory();});
+ renderRecipientDirectory();
+}else{directRender();directLoad();}
 
 </script>
 </body></html>
