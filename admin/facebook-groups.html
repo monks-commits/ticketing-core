@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 3 · Marketing Journal</title>
+<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 3 · Copy Link 1 · Marketing Journal</title>
 <style>
 :root{--bg:#071426;--panel:#102641;--p2:#091d33;--line:#294563;--text:#f7fbff;--muted:#b4c5d8;--blue:#358eff;--green:#1caa67;--yellow:#ecc14d;--red:#d96262}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
@@ -30,7 +30,7 @@ main{max-width:1520px;margin:auto;padding:22px}.top{display:flex;align-items:fle
  <div class="field"><label for="directMaterial">2. Оберіть готовий матеріал</label><select id="directMaterial"></select><input id="directSearch" type="search" autocomplete="off" placeholder="Пошук матеріалу"/><div class="flex"><button class="btn soft small" id="directRefresh">Оновити склад</button><span id="directLoadState" class="hint" role="status"></span></div></div>
 </div>
 <div class="direct-preview" style="margin-top:15px"><div id="directMedia"></div><div style="min-width:0"><h3 id="directTitle">Оберіть матеріал</h3><div class="text-preview" id="directText"></div><div class="hint" id="directLink"></div></div></div>
-<div class="flex" style="margin-top:14px"><button class="btn" id="directAssign" disabled>3. Присвоїти індивідуальне посилання</button><button class="btn primary" id="directOpen" disabled>4. Відкрити Facebook + копіювати допис</button><button class="btn soft" id="directImage" disabled>Копіювати зображення</button><a class="btn soft hidden" id="directFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div>
+<div class="flex" style="margin-top:14px"><button class="btn" id="directAssign" disabled>3. Присвоїти індивідуальне посилання</button><button class="btn primary" id="directCopyLink" disabled>Копіювати посилання</button><button class="btn soft" id="directOpen" disabled>Відкрити Facebook + копіювати допис</button><button class="btn soft" id="directImage" disabled>Копіювати зображення</button><a class="btn soft hidden" id="directFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div>
 <div class="hint" id="directFeedback" role="status" style="margin-top:8px">Індивідуальне посилання — за потреби. Facebook: вставте текст, додайте файл і підтвердьте відправлення.</div>
 
 </section>
@@ -636,6 +636,7 @@ function directRender(){
  const tracked=c&&g?db.trackingUrls?.[c.id]?.[g.id]:'';
  if(c&&g&&tracked)$('directText').textContent=directPostText(c,tracked);
  $('directLink').textContent=tracked?'Індивідуальне: '+tracked:x?.targetUrl?'Звичайне: '+x.targetUrl:'Без посилання';
+ $('directCopyLink').disabled=directBusy||!g||isBlocked(g)||!tracked;
  $('directAssign').disabled=directBusy||!x?.targetUrl||!g||isBlocked(g)||!!tracked||['pending','published'].includes(last?.status);
  $('directAssign').textContent=tracked?'3. Індивідуальне посилання присвоєно':x&&!x.targetUrl?'3. Посилання не потрібне':'3. Присвоїти індивідуальне посилання';
  $('directGroupUrl').classList.toggle('hidden',!g);$('directGroupUrl').href=g?.url||'#';
@@ -669,6 +670,19 @@ function directAssignLink(){
  try{const c=directStoreMaterial(x);directLinkFor(c,g);$('directFeedback').textContent='Індивідуальне посилання збережено для цього матеріалу й адресата.';}
  catch(e){$('directFeedback').textContent=e.message;}finally{directRender();}
 }
+async function directCopyTrackedLink(){
+ const x=directCurrent(),g=db.groups.find(y=>y.id===directRecipient),c=directFindStored(x);
+ const link=c&&g?db.trackingUrls?.[c.id]?.[g.id]:'';
+ if(directBusy||!c||!g||isBlocked(g)||!link)return;
+ directBusy=true;try{
+ await copy(link);
+ const last=record(g.id,c.id);
+ if(!last||!['prepared','pending','published'].includes(last.status)){
+ const entry={id:id(),groupId:g.id,campaignId:c.id,status:'prepared',url:'',note:'Індивідуальне посилання скопійовано',at:new Date().toISOString(),publishedAt:''};
+ db.journal.push(entry);if(!save()){db.journal.pop();throw Error('Посилання скопійовано, але облік не збережено.');}}
+ $('directFeedback').textContent='Індивідуальне посилання скопійовано повністю. Вставте Ctrl + V у Facebook. Нічого ще не опубліковано.';
+ }catch(e){$('directFeedback').textContent=e.message;}finally{directBusy=false;directRender();}
+}
 async function directPrepare(){
  const x=directCurrent(),g=db.groups.find(y=>y.id===directRecipient);if(directBusy||!x||!g||isBlocked(g))return;
  const previous=directFindStored(x),last=previous&&record(g.id,previous.id);if(['pending','published'].includes(last?.status))return;
@@ -685,7 +699,7 @@ async function directPrepare(){
  }catch(e){$('directFeedback').textContent=e.message;}finally{directBusy=false;directRender();}
 }
 async function directCopyImage(){const x=directCurrent();if(!x?.mediaUrl||x.kind==='mp4')return;try{if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Копіювання зображень не підтримується.');const r=await fetch(x.mediaUrl);if(!r.ok)throw Error('Файл недоступний.');let blob=await r.blob();if(blob.type!=='image/png') {const img=await createImageBitmap(blob);const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;canvas.getContext('2d').drawImage(img,0,0);img.close();blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}if(!blob)throw Error('Не вдалося підготувати PNG.');await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);$('directFeedback').textContent='Зображення скопійовано. Вставте його у відкритий допис. Буфер тексту замінено.';}catch(e){$('directFeedback').textContent=e.message+' Скористайтеся «Відкрити файл».';}}
-$('directMaterial').onchange=e=>{directSelected=e.target.value;directRender();};$('directRecipient').onchange=e=>{directRecipient=e.target.value;directRender();};$('directSearch').oninput=directRender;$('directGroupSearch').oninput=directRender;$('directRefresh').onclick=directLoad;$('directAssign').onclick=directAssignLink;$('directOpen').onclick=directPrepare;$('directImage').onclick=directCopyImage;
+$('directMaterial').onchange=e=>{directSelected=e.target.value;directRender();};$('directRecipient').onchange=e=>{directRecipient=e.target.value;directRender();};$('directSearch').oninput=directRender;$('directGroupSearch').oninput=directRender;$('directRefresh').onclick=directLoad;$('directAssign').onclick=directAssignLink;$('directCopyLink').onclick=directCopyTrackedLink;$('directOpen').onclick=directPrepare;$('directImage').onclick=directCopyImage;
 $('directEditRecipient').onclick=()=>{const g=db.groups.find(y=>y.id===directRecipient);if(g)groupEdit(g);};
 // Marketing owns confirmation; reload the shared registry after another tab updates it.
 window.addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;try{const v=JSON.parse(e.newValue);if(v.version!==1||!Array.isArray(v.groups)||!Array.isArray(v.campaigns)||!Array.isArray(v.journal))return;db=v;db.trackingUrls??={};renderCampaigns();render();directRender();}catch{}});
