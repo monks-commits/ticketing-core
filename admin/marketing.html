@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8" />
-  <title>VA Marketing V2.25 — Protected Journal 1 · Facebook Journal 2</title>
+  <title>VA Marketing V2.25 — Protected Journal 1 · Channels Journal 1</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../shared/event-taxonomy.js?v=1.0.0-20260901"></script>
@@ -521,7 +521,7 @@ textarea::placeholder{
       <div>
         <div class="eyebrow">VA • Marketing OS</div>
         <h1>Marketing Control Center V2.25</h1>
-        <div class="muted">Protected Journal 1 · Facebook Journal 2 · Академія руху</div>
+        <div class="muted">Protected Journal 1 · Channels Journal 1 · Академія руху</div>
         <div class="muted">
           Робоче місце маркетолога: факт → дослідження → аудиторія → рішення → дія → Paid → Retention/LTV → Advocacy → нове знання.
           Operating Loop V1 не створює нових функцій — він з'єднує вже перевірені модулі VA в один робочий цикл.
@@ -4571,13 +4571,13 @@ function vaFbJournalRows(registry, scopeIds, includeGeneral=false){
     const ids=new Set([...selected.map(String),...Object.keys(links),...registry.journal.filter(j=>j?.campaignId===m.id).map(j=>String(j.groupId))]);
     for(const gid of ids){
       const g=groups.get(gid);if(!g)continue;
-      const j=last.get(JSON.stringify([String(m.id),gid]));
+      const j=last.get(JSON.stringify([String(m.id),gid]));const channel=/^https:\/\/t\.me\//i.test(String(g.url||''))?'telegram':'facebook';
       let tracking='';
       try{const u=new URL(links[gid]);const c=u.searchParams.get('utm_campaign')||'';
-        if(target&&u.origin===target.origin&&(!sid||(u.searchParams.getAll('seance').length===1&&u.searchParams.get('seance')===sid))&&u.searchParams.getAll('utm_campaign').length===1&&/^VAC-CH-[a-fA-F0-9]{32}$/.test(c)&&u.searchParams.get('utm_source')==='facebook')tracking=c;
+        if(target&&u.origin===target.origin&&(!sid||(u.searchParams.getAll('seance').length===1&&u.searchParams.get('seance')===sid))&&u.searchParams.getAll('utm_campaign').length===1&&/^VAC-CH-[a-fA-F0-9]{32}$/.test(c)&&u.searchParams.get('utm_source')===channel)tracking=c;
       }catch(_){}
       const st=j?.status||'not_sent';
-      result.push({sid,materialId:String(m.id),groupId:gid,material:String(m.title||m.id),group:String(g.name||gid),tracking,status:st,date:j?(j.status==='published'?(j.publishedAt||j.at||''):(j.at||'')):'',parent:String(m.marketingCampaignId||''),url:String(j?.url||'')});
+      result.push({sid,materialId:String(m.id),groupId:gid,material:String(m.title||m.id),group:String(g.name||gid),channel,tracking,status:st,date:j?(j.status==='published'?(j.publishedAt||j.at||''):(j.at||'')):'',parent:String(m.marketingCampaignId||''),url:String(j?.url||'')});
     }
   }
   return result;
@@ -4590,7 +4590,7 @@ function vaFbConfirm(button){
     if(registry?.version!==1||!registry.groups.some(g=>String(g.id)===gid)||!registry.campaigns.some(m=>String(m.id)===cid))throw Error('Запис не знайдено.');
     const status=row.querySelector('select').value,url=row.querySelector('input').value.trim();
     if(!['pending','published','rejected'].includes(status))throw Error('Оберіть підтверджений стан.');
-    if(url){const u=new URL(url);if(u.protocol!=='https:'||!['www.facebook.com','facebook.com','m.facebook.com'].includes(u.hostname)||u.username||u.password)throw Error('Вкажіть URL допису Facebook.');}
+    if(url){const u=new URL(url),g=registry.groups.find(g=>String(g.id)===gid),tg=/^https:\/\/t\.me\//i.test(String(g.url||''));if(u.protocol!=='https:'||u.username||u.password||(tg?u.hostname!=='t.me'||!/^\/(?:c\/\d+|[A-Za-z][A-Za-z0-9_]{3,31})\/\d+\/?$/.test(u.pathname):!['www.facebook.com','facebook.com','m.facebook.com'].includes(u.hostname)))throw Error('Вкажіть URL допису відповідного каналу.');}
     const at=new Date().toISOString();registry.journal.push({id:crypto.randomUUID(),groupId:gid,campaignId:cid,status,url,note:'Підтверджено оператором у Marketing',at,publishedAt:status==='published'?at:''});
     localStorage.setItem(key,JSON.stringify(registry));openMarketingSection(ACTIVE_SECTION);
   }catch(e){alert(e.message||'Не вдалося зберегти результат.');}
@@ -4599,14 +4599,14 @@ function renderVaFbJournal(scopeIds, includeGeneral=false){
   if(!VA_STAFF_READY)return '';
   let rows;
   try{const raw=localStorage.getItem('va_fb_groups_desk_v1');rows=raw?vaFbJournalRows(JSON.parse(raw),scopeIds,includeGeneral):[];}
-  catch(e){return `<div class="box" style="margin-top:14px"><h3>Розміщення Facebook · автоматично</h3><div class="muted">${esc(e.message||'Не вдалося прочитати реєстр.')}</div></div>`;}
+  catch(e){return `<div class="box" style="margin-top:14px"><h3>Розміщення Facebook / Telegram · автоматично</h3><div class="muted">${esc(e.message||'Не вдалося прочитати реєстр.')}</div></div>`;}
   const labels={prepared:'Підготовлено',not_sent:'Не відправлено',pending:'На модерації',published:'Опубліковано',rejected:'Відхилено',skipped:'Пропущено'};
   return `<div class="box" style="margin-top:14px">
-    <h3>Розміщення Facebook · автоматично</h3>
-    <div class="muted">Дані з чинного реєстру Facebook Groups у цьому браузері. Підготовка фіксується автоматично. Стан і URL допису підтверджуйте лише після фактичної дії у Facebook.</div>
-    <div class="toolbar"><button class="btn small secondary" onclick="openMarketingSection(ACTIVE_SECTION)">↻ Оновити розміщення</button><a class="btn small secondary" href="./facebook-groups.html" target="_blank" rel="noopener">Відкрити Facebook Groups</a></div>
+    <h3>Розміщення Facebook / Telegram · автоматично</h3>
+    <div class="muted">Дані зі спільного довідника рекламних каналів у цьому браузері. Підготовка фіксується автоматично. Стан і URL допису підтверджуйте лише після фактичної дії у відповідному каналі.</div>
+    <div class="toolbar"><button class="btn small secondary" onclick="openMarketingSection(ACTIVE_SECTION)">↻ Оновити розміщення</button><a class="btn small secondary" href="./facebook-groups.html" target="_blank" rel="noopener">Відкрити розповсюдження</a></div>
     <div class="micro">Адресних розміщень: ${rows.length} · Індивідуальні посилання: ${rows.filter(x=>x.tracking).length} · Опубліковано (за журналом): ${rows.filter(x=>x.status==='published').length} · На модерації: ${rows.filter(x=>x.status==='pending').length}</div>
-    ${rows.length?`<div style="overflow:auto;margin-top:8px"><table><thead><tr><th>Матеріал / сеанс</th><th>Адресат</th><th>Посилання</th><th>Стан / дата</th><th>Кампанія Marketing</th><th>Підтвердження Facebook</th></tr></thead><tbody>${rows.map(r=>`<tr data-material="${escAttr(r.materialId)}" data-group="${escAttr(r.groupId)}"><td>${esc(r.material)}<br><span class="micro">${esc(r.sid)}</span></td><td>${esc(r.group)}</td><td>${r.tracking?`<span class="micro" title="${escAttr(r.tracking)}">${esc(r.tracking)}</span>`:'—'}</td><td>${esc(labels[r.status]||'Невідомо')}${r.tracking&&r.status==='not_sent'?'<br><span class="micro">Посилання підготовлено</span>':''}${r.date?`<br><span class="micro">${esc(r.date)}</span>`:''}</td><td>${r.parent?esc(CAMPAIGNS.find(c=>String(c.id)===r.parent)?.name||r.parent):'Не прив’язано'}</td><td>${r.url&&/^https:\/\/(www\.|m\.)?facebook\.com\//i.test(r.url)?`<a href="${escAttr(r.url)}" target="_blank" rel="noopener noreferrer">Відкрити допис</a><br>`:''}<select aria-label="Підтверджений стан"><option value="">Оберіть стан</option><option value="pending">На модерації</option><option value="published">Опубліковано</option><option value="rejected">Відхилено</option></select><input type="url" aria-label="URL допису" placeholder="URL допису (за наявності)" value="${escAttr(r.url)}"><button class="btn small secondary" onclick="vaFbConfirm(this)">Зберегти факт</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="muted" style="margin-top:8px">Немає адресних розміщень для вибраного сеансу в цьому браузері.</div>'}
+    ${rows.length?`<div style="overflow:auto;margin-top:8px"><table><thead><tr><th>Матеріал / сеанс</th><th>Адресат</th><th>Посилання</th><th>Стан / дата</th><th>Кампанія Marketing</th><th>Підтвердження розміщення</th></tr></thead><tbody>${rows.map(r=>`<tr data-material="${escAttr(r.materialId)}" data-group="${escAttr(r.groupId)}"><td>${esc(r.material)}<br><span class="micro">${esc(r.sid)}</span></td><td>${esc(r.group)}<br><span class="micro">${r.channel==='telegram'?'Telegram':'Facebook'}</span></td><td>${r.tracking?`<span class="micro" title="${escAttr(r.tracking)}">${esc(r.tracking)}</span>`:'—'}</td><td>${esc(labels[r.status]||'Невідомо')}${r.tracking&&r.status==='not_sent'?'<br><span class="micro">Посилання підготовлено</span>':''}${r.date?`<br><span class="micro">${esc(r.date)}</span>`:''}</td><td>${r.parent?esc(CAMPAIGNS.find(c=>String(c.id)===r.parent)?.name||r.parent):'Не прив’язано'}</td><td>${r.url&&/^https:\/\/(?:(www\.|m\.)?facebook\.com|t\.me)\//i.test(r.url)?`<a href="${escAttr(r.url)}" target="_blank" rel="noopener noreferrer">Відкрити допис</a><br>`:''}<select aria-label="Підтверджений стан"><option value="">Оберіть стан</option><option value="pending">На модерації</option><option value="published">Опубліковано</option><option value="rejected">Відхилено</option></select><input type="url" aria-label="URL допису" placeholder="URL допису (за наявності)" value="${escAttr(r.url)}"><button class="btn small secondary" onclick="vaFbConfirm(this)">Зберегти факт</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="muted" style="margin-top:8px">Немає адресних розміщень для вибраного сеансу в цьому браузері.</div>'}
     <div class="micro">Джерело: локальний реєстр. Серверні записи, бюджет і фінансова атрибуція кампаній не змінюються.</div>
   </div>`;
 }
