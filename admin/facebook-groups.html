@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 3 · Copy Link 1 · Marketing Journal</title>
+<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Marketing Journal</title>
 <style>
 :root{--bg:#071426;--panel:#102641;--p2:#091d33;--line:#294563;--text:#f7fbff;--muted:#b4c5d8;--blue:#358eff;--green:#1caa67;--yellow:#ecc14d;--red:#d96262}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
@@ -30,8 +30,10 @@ main{max-width:1520px;margin:auto;padding:22px}.top{display:flex;align-items:fle
  <div class="field"><label for="directMaterial">2. Оберіть готовий матеріал</label><select id="directMaterial"></select><input id="directSearch" type="search" autocomplete="off" placeholder="Пошук матеріалу"/><div class="flex"><button class="btn soft small" id="directRefresh">Оновити склад</button><span id="directLoadState" class="hint" role="status"></span></div></div>
 </div>
 <div class="direct-preview" style="margin-top:15px"><div id="directMedia"></div><div style="min-width:0"><h3 id="directTitle">Оберіть матеріал</h3><div class="text-preview" id="directText"></div><div class="hint" id="directLink"></div></div></div>
-<div class="flex" style="margin-top:14px"><button class="btn" id="directAssign" disabled>3. Присвоїти індивідуальне посилання</button><button class="btn primary" id="directCopyLink" disabled>Копіювати посилання</button><button class="btn soft" id="directOpen" disabled>Відкрити Facebook + копіювати допис</button><button class="btn soft" id="directImage" disabled>Копіювати зображення</button><a class="btn soft hidden" id="directFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div>
-<div class="hint" id="directFeedback" role="status" style="margin-top:8px">Індивідуальне посилання — за потреби. Facebook: вставте текст, додайте файл і підтвердьте відправлення.</div>
+<div class="flex" style="margin-top:14px"><button class="btn" id="directAssign" disabled>3. Присвоїти індивідуальне посилання</button><button class="btn primary" id="directCopyLink" disabled>Копіювати посилання</button><button class="btn soft" id="directOpen" disabled>Відкрити Facebook</button></div>
+<div class="hint" id="directFeedback" role="status" style="margin-top:8px">Скопіюйте посилання готової картки та вставте у Facebook. Публікацію підтверджуєте у Facebook.</div>
+<details style="margin-top:12px" id="directShareSettings"><summary>Налаштування карток Facebook (одноразово)</summary><div class="field" style="margin-top:8px"><label for="directShareEndpoint">HTTPS-адреса VA Share Card</label><input type="url" id="directShareEndpoint" placeholder="https://…workers.dev" autocomplete="off"><div class="flex"><button class="btn soft" id="directShareSave">Перевірити та зберегти</button><span class="hint" id="directShareStatus" role="status"></span></div></div></details>
+<details style="margin-top:8px"><summary>Ручний спосіб (для матеріалів без публічної картки)</summary><div class="flex" style="margin-top:8px"><button class="btn soft" id="directManual" disabled>Копіювати текст + відкрити Facebook</button><button class="btn soft" id="directImage" disabled>Копіювати зображення</button><a class="btn soft hidden" id="directFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div></details>
 
 </section>
 <details id="directLegacy" style="margin-top:18px"><summary>Довідник адресатів (за потреби)</summary><div class="flex" style="margin:10px 0"><button class="btn" id="directEditRecipient">Редагувати обраного адресата</button></div>
@@ -624,6 +626,30 @@ function directLinkFor(c,g){
  const previous=c.trackingBasis;c.trackingBasis=parent?'marketing':'material';
  if(!save()){delete db.trackingUrls[c.id][g.id];c.trackingBasis=previous;throw Error('Не вдалося зберегти посилання. Повторна спроба використає той самий код.');}return link;
 }
+const SHARE_CONFIG_KEY='va_share_card_origin_v1';
+const SHARE_ID=/^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9]{1,18})$/i;
+let shareOrigin='';try{shareOrigin=localStorage.getItem(SHARE_CONFIG_KEY)||'';}catch{}
+const shareChecks=new Map();
+function shareEndpoint(raw){const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/'||u.port)throw Error('Вкажіть лише кореневу HTTPS-адресу Worker.');return u.origin;}
+function directSharePlan(x,c,tracked){
+ if(!x)return {error:'Оберіть готовий матеріал.'};
+ if(!shareOrigin)return {error:'Спочатку одноразово підключіть VA Share Card.'};
+ let material=x.choice.startsWith('warehouse:')?x:directWarehouse.find(y=>directEqual(y,x));
+ if(!material||!SHARE_ID.test(material.sourceId)||material.kind!=='png')return {error:'Публічна картка доступна для готових PNG із серверного складу Studio. Для локальних випусків, відео або архівів без оригіналу використайте ручний спосіб.'};
+ if(material.targetUrl){let target;try{target=new URL(material.targetUrl);}catch{return {error:'Некоректна ціль матеріалу.'};}if(target.origin!=='https://vash-admin.com')return {error:'Картка V1 підтримує цільові посилання лише на сайт VA.'};}
+ try{
+  const u=new URL('/m/'+material.sourceId,shareEndpoint(shareOrigin));
+  if(tracked){const t=new URL(tracked),c=t.searchParams.get('utm_campaign'),d=t.searchParams.get('utm_content'),p=t.searchParams.get('va_parent_campaign');if(!/^VAC-CH-[a-f0-9]{32}$/i.test(c||'')||!/^DST-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(d||'')||p&&!/^VAC-(?!CH-)[A-Za-z0-9_-]{1,150}$/.test(p))throw Error('Некоректні збережені мітки.');for(const [k,v] of Object.entries({utm_source:'facebook',utm_medium:'outreach',utm_campaign:c,utm_content:d,...(p?{va_parent_campaign:p}:{})}))u.searchParams.set(k,v);}
+  return {url:u.href};
+ }catch(e){return {error:e.message};}
+}
+function checkShareCard(url){
+ if(shareChecks.has(url))return shareChecks.get(url);
+ shareChecks.set(url,{status:'checking'});
+ fetch(url,{method:'HEAD',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok||r.headers.get('x-va-card-ready')!=='1'||!/^text\/html/i.test(r.headers.get('content-type')||''))throw Error('Картка недоступна (HTTP '+r.status+').');shareChecks.set(url,{status:'ready'});}).catch(e=>shareChecks.set(url,{status:'error',message:e.message})).finally(directRender);
+ return shareChecks.get(url);
+}
+async function saveShareEndpoint(){const b=$('directShareSave');b.disabled=true;try{const origin=shareEndpoint($('directShareEndpoint').value.trim());const r=await fetch(origin+'/health',{method:'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});if(!r.ok||r.headers.get('x-va-share-card')!=='1'||r.headers.get('x-va-card-ready')!=='health')throw Error('VA Share Card 1 не знайдено.');localStorage.setItem(SHARE_CONFIG_KEY,origin);shareOrigin=origin;shareChecks.clear();$('directShareStatus').textContent='Підключено.';$('directShareSettings').open=false;directRender();}catch(e){$('directShareStatus').textContent=e.message;}finally{b.disabled=false;}}
 function directRender(){
  const search=$('directSearch').value.trim().toLowerCase(),gs=$('directGroupSearch').value.trim().toLowerCase();
  const choices=directChoices().filter(x=>x.choice===directSelected||`${x.title} ${x.label||''}`.toLowerCase().includes(search));
@@ -635,18 +661,21 @@ function directRender(){
  $('directMedia').innerHTML=x?.mediaUrl?(x.kind==='mp4'?`<video controls preload="metadata" src="${safe(x.mediaUrl)}"></video>`:`<img alt="Готовий матеріал" src="${safe(x.mediaUrl)}"/>`):'';
  const tracked=c&&g?db.trackingUrls?.[c.id]?.[g.id]:'';
  if(c&&g&&tracked)$('directText').textContent=directPostText(c,tracked);
- $('directLink').textContent=tracked?'Індивідуальне: '+tracked:x?.targetUrl?'Звичайне: '+x.targetUrl:'Без посилання';
- $('directCopyLink').disabled=directBusy||!g||isBlocked(g)||!tracked;
+ const plan=x?.targetUrl&&!tracked?{error:'Спочатку присвойте індивідуальне посилання.'}:directSharePlan(x,c,tracked),check=plan.url&&g?checkShareCard(plan.url):null;
+ $('directLink').textContent=plan.url?(tracked?'Індивідуальна картка: ':'Картка без індивідуального обліку: ')+plan.url+' · '+(!check?'Оберіть адресата':check.status==='ready'?'Готово до копіювання':check.status==='checking'?'Перевіряємо…':check.message+' Оновіть склад для повторної перевірки.'):plan.error;
+ $('directCopyLink').disabled=directBusy||!g||isBlocked(g)||check?.status!=='ready'||!!(x?.targetUrl&&!tracked);
  $('directAssign').disabled=directBusy||!x?.targetUrl||!g||isBlocked(g)||!!tracked||['pending','published'].includes(last?.status);
  $('directAssign').textContent=tracked?'3. Індивідуальне посилання присвоєно':x&&!x.targetUrl?'3. Посилання не потрібне':'3. Присвоїти індивідуальне посилання';
  $('directGroupUrl').classList.toggle('hidden',!g);$('directGroupUrl').href=g?.url||'#';
  $('directRecipientState').textContent=g?(isBlocked(g)?'Адресат виключений':last&&['pending','published'].includes(last.status)?'Вже '+RESULT[last.status].toLowerCase()+' · перевірте Marketing':''):'';
- $('directOpen').disabled=directBusy||!x||!g||isBlocked(g)||['pending','published'].includes(last?.status);
+ $('directOpen').disabled=directBusy||!g||isBlocked(g);
+ $('directManual').disabled=directBusy||!x||!g||isBlocked(g)||['pending','published'].includes(last?.status);
  $('directImage').disabled=directBusy||!x?.mediaUrl||x.kind==='mp4';
  $('directFile').classList.toggle('hidden',!x?.mediaUrl);$('directFile').href=x?.mediaUrl||'#';
  $('directEditRecipient').disabled=!g;
 }
 async function directLoad(){
+ shareChecks.clear();
  $('directLoadState').textContent='Завантаження…';
  try{
  const weekly=readMarketingLocal('va_studio_weekly_digests_v1',[]);const rows=[];
@@ -671,16 +700,17 @@ function directAssignLink(){
  catch(e){$('directFeedback').textContent=e.message;}finally{directRender();}
 }
 async function directCopyTrackedLink(){
- const x=directCurrent(),g=db.groups.find(y=>y.id===directRecipient),c=directFindStored(x);
- const link=c&&g?db.trackingUrls?.[c.id]?.[g.id]:'';
- if(directBusy||!c||!g||isBlocked(g)||!link)return;
+ const x=directCurrent(),g=db.groups.find(y=>y.id===directRecipient),previous=directFindStored(x);
+ const tracked=previous&&g?db.trackingUrls?.[previous.id]?.[g.id]:'';
+ const plan=directSharePlan(x,previous,tracked);
+ if(directBusy||!x||!g||isBlocked(g)||!plan.url||shareChecks.get(plan.url)?.status!=='ready'||(x.targetUrl&&!tracked))return;
  directBusy=true;try{
- await copy(link);
+ const c=directStoreMaterial(x);await copy(plan.url);
  const last=record(g.id,c.id);
  if(!last||!['prepared','pending','published'].includes(last.status)){
- const entry={id:id(),groupId:g.id,campaignId:c.id,status:'prepared',url:'',note:'Індивідуальне посилання скопійовано',at:new Date().toISOString(),publishedAt:''};
- db.journal.push(entry);if(!save()){db.journal.pop();throw Error('Посилання скопійовано, але облік не збережено.');}}
- $('directFeedback').textContent='Індивідуальне посилання скопійовано повністю. Вставте Ctrl + V у Facebook. Нічого ще не опубліковано.';
+ const entry={id:id(),groupId:g.id,campaignId:c.id,status:'prepared',url:'',note:'Посилання готової картки скопійовано',at:new Date().toISOString(),publishedAt:''};
+ db.journal.push(entry);if(!save()){db.journal.pop();throw Error('Картку скопійовано, але облік не збережено.');}}
+ $('directFeedback').textContent='Посилання готової картки скопійовано. Відкрийте Facebook, вставте Ctrl + V та надішліть. Нічого ще не опубліковано.';
  }catch(e){$('directFeedback').textContent=e.message;}finally{directBusy=false;directRender();}
 }
 async function directPrepare(){
@@ -699,7 +729,7 @@ async function directPrepare(){
  }catch(e){$('directFeedback').textContent=e.message;}finally{directBusy=false;directRender();}
 }
 async function directCopyImage(){const x=directCurrent();if(!x?.mediaUrl||x.kind==='mp4')return;try{if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Копіювання зображень не підтримується.');const r=await fetch(x.mediaUrl);if(!r.ok)throw Error('Файл недоступний.');let blob=await r.blob();if(blob.type!=='image/png') {const img=await createImageBitmap(blob);const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;canvas.getContext('2d').drawImage(img,0,0);img.close();blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}if(!blob)throw Error('Не вдалося підготувати PNG.');await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);$('directFeedback').textContent='Зображення скопійовано. Вставте його у відкритий допис. Буфер тексту замінено.';}catch(e){$('directFeedback').textContent=e.message+' Скористайтеся «Відкрити файл».';}}
-$('directMaterial').onchange=e=>{directSelected=e.target.value;directRender();};$('directRecipient').onchange=e=>{directRecipient=e.target.value;directRender();};$('directSearch').oninput=directRender;$('directGroupSearch').oninput=directRender;$('directRefresh').onclick=directLoad;$('directAssign').onclick=directAssignLink;$('directCopyLink').onclick=directCopyTrackedLink;$('directOpen').onclick=directPrepare;$('directImage').onclick=directCopyImage;
+$('directMaterial').onchange=e=>{directSelected=e.target.value;directRender();};$('directRecipient').onchange=e=>{directRecipient=e.target.value;directRender();};$('directSearch').oninput=directRender;$('directGroupSearch').oninput=directRender;$('directRefresh').onclick=directLoad;$('directAssign').onclick=directAssignLink;$('directCopyLink').onclick=directCopyTrackedLink;$('directOpen').onclick=()=>{const g=db.groups.find(y=>y.id===directRecipient);if(g&&!isBlocked(g))window.open(g.url,'_blank','noopener,noreferrer');};$('directManual').onclick=directPrepare;$('directShareSave').onclick=saveShareEndpoint;$('directShareEndpoint').value=shareOrigin;if(!shareOrigin)$('directShareSettings').open=true;$('directImage').onclick=directCopyImage;
 $('directEditRecipient').onclick=()=>{const g=db.groups.find(y=>y.id===directRecipient);if(g)groupEdit(g);};
 // Marketing owns confirmation; reload the shared registry after another tab updates it.
 window.addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;try{const v=JSON.parse(e.newValue);if(v.version!==1||!Array.isArray(v.groups)||!Array.isArray(v.campaigns)||!Array.isArray(v.journal))return;db=v;db.trackingUrls??={};renderCampaigns();render();directRender();}catch{}});
