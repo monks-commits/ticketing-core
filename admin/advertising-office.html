@@ -62,8 +62,8 @@ select,input,textarea{width:100%;border:1px solid var(--line);border-radius:11px
       <button class="nav-btn" data-app="clients">👥 Аудиторії та КБ</button>
       <button class="nav-btn" data-app="studio">🎬 Content Studio</button>
       <button class="nav-btn" data-app="visual">🖼️ Visual Editor</button>
-      <button class="nav-btn" data-view="distribution">📦 Розповсюдження</button>
-        <a class="nav-btn" href="./facebook-groups.html" id="fbGroupsNavLink">📣 Групи Facebook · вручну</a>
+      <a class="nav-btn" href="./facebook-groups.html?view=distribution">📦 Розповсюдження</a>
+        <a class="nav-btn" href="./facebook-groups.html?view=recipients" id="fbGroupsNavLink">📣 Рекламні канали</a>
       <div class="nav-separator"></div>
       <a class="nav-btn" id="serviceNavLink" href="./service-communications.html">✉️ Службові комунікації</a>
       <a class="back-link" href="./control-center.html">← VA Control Center</a>
@@ -113,8 +113,8 @@ select,input,textarea{width:100%;border:1px solid var(--line);border-radius:11px
         <article class="card"><h3>👥 Аудиторії та КБ</h3><p>Покупці, сегменти, RFM, жанрові вподобання, відвідування та історія квитків.</p><div class="actions"><button class="btn blue" data-open-app="clients">Відкрити</button></div></article>
         <article class="card"><h3>🎬 Content Studio</h3><p>Бібліотека, виробництво, кабінети каналів і склад готової продукції.</p><div class="actions"><button class="btn violet" data-open-app="studio">Відкрити</button></div></article>
         <article class="card"><h3>🖼️ Visual Editor</h3><p>Візуальне оформлення сеансу. Також доступний безпосередньо у розділі «Виробництво» Studio.</p><div class="actions"><button class="btn blue" data-open-app="visual">Відкрити</button></div></article>
-        <article class="card"><h3>📦 Розповсюдження</h3><p>Готова продукція, підключення офіційних акаунтів, черга, розклад, ручне розміщення та майбутня автоматична публікація через API.</p><div class="actions"><button class="btn green" data-open-view="distribution">Перейти</button></div></article>
-        <article class="card"><h3>📣 Facebook-групи і сторінки</h3><p>Ручні публікації у вибраних адресатів, правила і пріоритети, окремий журнал кожної групи. Дані адресатів залишаються в її власному реєстрі.</p><div class="actions"><a class="btn blue" href="./facebook-groups.html">Відкрити адресатів</a></div></article>
+        <article class="card"><h3>📦 Розповсюдження</h3><p>Вибір готової продукції й адресата, індивідуальне посилання та готовий допис.</p><div class="actions"><a class="btn green" href="./facebook-groups.html?view=distribution">Перейти</a><button class="btn" data-open-view="distribution">Черга / API</button></div></article>
+        <article class="card"><h3>📣 Рекламні канали</h3><p>Довідник адресатів, правила, пріоритети та виключення. Журнали розміщень — у Marketing.</p><div class="actions"><a class="btn blue" href="./facebook-groups.html?view=recipients">Відкрити довідник</a></div></article>
         <article class="card"><h3>✉️ Службові комунікації</h3><p>Окреме застосування для повідомлень глядачам, партнерам, ЗМІ та службових розсилок. Контекст майданчика, проєкту й сеансу передається автоматично.</p><div class="actions"><a class="btn" id="serviceDashboardLink" href="./service-communications.html">Відкрити модуль</a></div></article>
       </div>
     </section>
@@ -128,12 +128,12 @@ select,input,textarea{width:100%;border:1px solid var(--line);border-radius:11px
 
     <section class="view" id="view-distribution">
       <div class="hero">
-        <h2>Центр розповсюдження готової продукції</h2>
+        <h2>Черга публікацій та підключення API</h2><p><a class="btn blue" href="./facebook-groups.html?view=distribution">До робочого розповсюдження</a> <a class="btn" href="./facebook-groups.html?view=recipients">Рекламні канали</a></p>
         <p>Готовий комплект уже містить текст, медіа, формат, CTA та посилання. Тут формується черга публікацій і показується готовність офіційних акаунтів майданчика. Реальна автоматична відправка активується після підключення акаунтів клієнта через API.</p>
         <div class="api-path"><span>Content Studio</span><i>→</i><span>Готовий комплект</span><i>→</i><span>Черга</span><i>→</i><span>Акаунт клієнта</span><i>→</i><span>API соцмережі</span><i>→</i><span>URL і результат</span></div>
       </div>
 
-      <div class="notice"><b>Групи Facebook:</b> публікації у сторонніх групах розміщуються вручну. <a href="./facebook-groups.html">Відкрити реєстр адресатів і журнал</a>. Офіційні сторінки через API залишаються окремим каналом нижче.</div>
+      <div class="notice"><b>Групи Facebook:</b> публікації у сторонніх групах розміщуються вручну. <a href="./facebook-groups.html?view=recipients">Відкрити довідник адресатів</a>. Офіційні сторінки через API залишаються окремим каналом нижче.</div>
       <div class="card social-ready-panel">
         <div class="section-row">
           <div><h3>Підключені канали майданчика</h3><p>Паролі не передаються VA. Клієнт входить до свого офіційного акаунта і підтверджує дозволи. Токени надалі зберігаються тільки у захищеному серверному контурі.</p></div>
@@ -719,6 +719,7 @@ $("requestSocialConnectionBtn").addEventListener("click",async()=>{try{const ven
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("socialConnectModal").classList.contains("hidden"))closeSocialModal()});
 document.addEventListener("DOMContentLoaded",async()=>{
   await loadData(false);
+  if(new URLSearchParams(location.search).get("view")==="planning")showView("distribution");
   try {const w=JSON.parse(localStorage.getItem(WEEKLY_BRIDGE)||"null");
     if(w?.id){$("venueSelect").value=w.venue_id||"";populateProjects("","");state.selectedOutputId="local-digest:"+w.id;localStorage.removeItem(WEEKLY_BRIDGE);showView("distribution");renderDistribution();}
   }catch(e){console.warn("Weekly handoff",e)}
