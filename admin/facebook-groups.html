@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1</title>
+<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Bulk Policy 1</title>
 <style>
 :root{--bg:#071426;--panel:#102641;--p2:#091d33;--line:#294563;--text:#f7fbff;--muted:#b4c5d8;--blue:#358eff;--green:#1caa67;--yellow:#ecc14d;--red:#d96262}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
@@ -63,6 +63,15 @@ main{max-width:1520px;margin:auto;padding:22px}.top{display:flex;align-items:fle
  <div class="routebar">
   <div class="flex"><b>🎯 Вибір груп (можна до створення матеріалу)</b><span id="selectedCount" class="counter">Не обрано</span></div>
   <div class="flex" style="margin-top:9px"><button class="btn primary" id="selectVisibleBtn">✓ Обрати видимі</button><button class="btn" id="unselectVisibleBtn">− Зняти з видимих</button><button class="btn" id="clearTargetsBtn">Очистити вибір</button><button class="btn green" id="nextTargetBtn">→ Наступна обрана група</button></div>
+  <div style="border-top:1px solid #7775;margin-top:12px;padding-top:12px">
+   <div class="flex"><b>Умови розміщення · групова зміна</b><span id="bulkPolicyCount" class="counter"></span></div>
+   <div class="flex" style="margin-top:8px">
+    <div class="field grow"><label for="bulkPolicySelect">Умова для обраних неперевірених груп</label><select id="bulkPolicySelect"><option value="moderated">Модерація (після схвалення)</option><option value="open">Без модерації</option><option value="agreement">За домовленістю</option></select></div>
+    <button class="btn primary" id="bulkPolicyApplyBtn" type="button" style="align-self:flex-end">Застосувати до обраних</button>
+   </div>
+   <div class="hint">Лише обрані групи зі статусом «Не перевірено» (включно з обраними поза фільтром). Застосовуйте після перевірки, що відповідна умова дійсно діє. Відомі умови, виключені адресати, сторінки, посилання та історія не змінюються.</div>
+   <div id="bulkPolicyStatus" class="hint" role="status" aria-live="polite"></div>
+  </div>
   <div class="formgrid" style="margin-top:12px">
    <div class="field span2"><label>Основа розміщення</label><select id="marketingCampaignSelect"></select></div>
    <div class="span2 flex"><button class="btn blue primary" id="assignTrackingBtn" type="button">Сформувати посилання для обраних</button><a class="btn soft" href="./marketing.html" target="_blank" rel="noopener">Відкрити Marketing</a></div>
@@ -422,6 +431,34 @@ async function refreshFinance(){
   }
  }finally{if(epoch===finEpoch){finBusy=false;renderFinance();}}
 }
+// Bulk Policy 1: modify only selected, eligible, previously unknown group policies.
+// Do not change recipient IDs, tracking codes, targets, journal or campaign data.
+const BULK_POLICIES = ['moderated','open','agreement'];
+function bulkPolicyEligible(){
+ return chosenGroups().filter(g=>g.policy==='unknown' && recipientKind(g.url)==='group');
+}
+function renderBulkPolicy(){
+ const n=bulkPolicyEligible().length;
+ $('bulkPolicyCount').textContent=`Доступно: ${n}`;
+ $('bulkPolicyApplyBtn').disabled=n===0 || !BULK_POLICIES.includes($('bulkPolicySelect').value);
+}
+function applyBulkPolicy(){
+ const policy=$('bulkPolicySelect').value;
+ const status=$('bulkPolicyStatus');
+ if(!BULK_POLICIES.includes(policy)){status.textContent='Оберіть допустиму умову.';return;}
+ const rows=bulkPolicyEligible();
+ if(!rows.length){status.textContent='Немає обраних неперевірених груп.';return;}
+ const ids=new Set(rows.map(g=>g.id));
+ if(editingGroup && ids.has(editingGroup)){status.textContent='Спочатку збережіть або скасуйте редагування групи.';return;}
+ if(!confirm(`Застосувати «${POLICY[policy]}» до ${rows.length} обраних неперевірених груп? Підтвердіть, що ця умова відповідає їхнім правилам. Інші адресати та історія не зміняться.`))return;
+ const previous=db.groups;
+ const now=new Date().toISOString();
+ db.groups=previous.map(g=>ids.has(g.id)?{...g,policy,updatedAt:now}:g);
+ if(!save()){db.groups=previous;renderBulkPolicy();status.textContent='Зміни не збережено. Спробуйте ще раз.';return;}
+ render();
+ status.textContent=`Збережено: ${rows.length} груп · ${POLICY[policy]}.`;
+ msg(`Умови розміщення оновлено для ${rows.length} груп. Посилання та історію збережено.`);
+}
 function render(){
  const c=currentCampaign(),ids=chosenIds(),visible=visibleGroups(),chosen=chosenGroups();
  $('kTotal').textContent=db.groups.length;
@@ -433,6 +470,7 @@ function render(){
  $('selectedCount').textContent=c?`Обрано ${chosen.length} груп`:`Попередньо обрано ${chosen.length} груп`;
  $('routeInfo').textContent=!c?`Попередній вибір: ${chosen.length} груп. Збережіть матеріал пізніше — цей список автоматично перейде до нього. Нічого не публікується.`:chosen.length?`Підготовлено ${chosen.length} груп. Відкривати та публікувати потрібно вручну по одній. Неперевірені групи спочатку відкрийте та перегляньте їхні правила.`:'Виберіть вручну потрібні групи або відфільтруйте та натисніть «Обрати видимі». Нічого не публікується автоматично.';
  renderTrackingControls();
+ renderBulkPolicy();
  $('nextTargetBtn').disabled=chosen.length===0;
  $('selectVisibleBtn').disabled=false;
  $('unselectVisibleBtn').disabled=false;
@@ -507,6 +545,8 @@ $('selectVisibleBtn').onclick=()=>{
 $('unselectVisibleBtn').onclick=()=>{const ids=chosenIds();visibleGroups().forEach(g=>ids.delete(g.id));setTargets([...ids])};
 $('clearTargetsBtn').onclick=()=>{if(!confirm('Зняти вибір усіх груп для поточного списку?'))return;setTargets([])};
 $('nextTargetBtn').onclick=nextTarget;
+$('bulkPolicySelect').onchange=()=>{$('bulkPolicyStatus').textContent='';renderBulkPolicy();};
+$('bulkPolicyApplyBtn').onclick=applyBulkPolicy;
 $('marketingCampaignSelect').onchange=()=>renderTrackingControls();
 $('assignTrackingBtn').onclick=assignTracking;
 $('croDays').onchange=()=>{renderGroupCro();finReport=null;finMessage=financeActive()?'Період змінено. Оновіть фінансові результати.':'';renderFinance();};
