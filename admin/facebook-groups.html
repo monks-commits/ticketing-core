@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Marketing Journal</title>
+<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal</title>
 <style>
 :root{--bg:#071426;--panel:#102641;--p2:#091d33;--line:#294563;--text:#f7fbff;--muted:#b4c5d8;--blue:#358eff;--green:#1caa67;--yellow:#ecc14d;--red:#d96262}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
@@ -30,8 +30,8 @@ main{max-width:1520px;margin:auto;padding:22px}.top{display:flex;align-items:fle
  <div class="field"><label for="directMaterial">2. Оберіть готовий матеріал</label><select id="directMaterial"></select><input id="directSearch" type="search" autocomplete="off" placeholder="Пошук матеріалу"/><div class="flex"><button class="btn soft small" id="directRefresh">Оновити склад</button><span id="directLoadState" class="hint" role="status"></span></div></div>
 </div>
 <div class="direct-preview" style="margin-top:15px"><div id="directMedia"></div><div style="min-width:0"><h3 id="directTitle">Оберіть матеріал</h3><div class="text-preview" id="directText"></div><div class="hint" id="directLink"></div></div></div>
-<div class="flex" style="margin-top:14px"><button class="btn" id="directAssign" disabled>3. Присвоїти індивідуальне посилання</button><button class="btn primary" id="directCopyLink" disabled>Копіювати посилання</button><button class="btn soft" id="directOpen" disabled>Відкрити Facebook</button></div>
-<div class="hint" id="directFeedback" role="status" style="margin-top:8px">Скопіюйте посилання готової картки та вставте у Facebook. Публікацію підтверджуєте у Facebook.</div>
+<div class="flex" style="margin-top:14px"><button class="btn" id="directAssign" disabled>3. Присвоїти індивідуальне посилання</button><button class="btn primary" id="directCopyLink" disabled>Копіювати готовий допис</button><button class="btn soft" id="directOpen" disabled>Відкрити Facebook</button></div>
+<div class="hint" id="directFeedback" role="status" style="margin-top:8px">Скопіюйте готовий допис із клікабельною карткою та вставте у Facebook. Публікацію підтверджуєте у Facebook.</div>
 <details style="margin-top:12px" id="directShareSettings"><summary>Налаштування карток Facebook (одноразово)</summary><div class="field" style="margin-top:8px"><label for="directShareEndpoint">HTTPS-адреса VA Share Card</label><input type="url" id="directShareEndpoint" placeholder="https://…workers.dev" autocomplete="off"><div class="flex"><button class="btn soft" id="directShareSave">Перевірити та зберегти</button><span class="hint" id="directShareStatus" role="status"></span></div></div></details>
 <details style="margin-top:8px"><summary>Ручний спосіб (для матеріалів без публічної картки)</summary><div class="flex" style="margin-top:8px"><button class="btn soft" id="directManual" disabled>Копіювати текст + відкрити Facebook</button><button class="btn soft" id="directImage" disabled>Копіювати зображення</button><a class="btn soft hidden" id="directFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div></details>
 
@@ -660,8 +660,9 @@ function directRender(){
  $('directTitle').textContent=x?.title||'Оберіть матеріал';$('directText').textContent=x?.text||'';
  $('directMedia').innerHTML=x?.mediaUrl?(x.kind==='mp4'?`<video controls preload="metadata" src="${safe(x.mediaUrl)}"></video>`:`<img alt="Готовий матеріал" src="${safe(x.mediaUrl)}"/>`):'';
  const tracked=c&&g?db.trackingUrls?.[c.id]?.[g.id]:'';
- if(c&&g&&tracked)$('directText').textContent=directPostText(c,tracked);
  const plan=x?.targetUrl&&!tracked?{error:'Спочатку присвойте індивідуальне посилання.'}:directSharePlan(x,c,tracked),check=plan.url&&g?checkShareCard(plan.url):null;
+ if(x&&plan.url)$('directText').textContent=directCardPostText(c||x,plan.url,tracked);
+ else if(c&&g&&tracked)$('directText').textContent=directPostText(c,tracked);
  $('directLink').textContent=plan.url?(tracked?'Індивідуальна картка: ':'Картка без індивідуального обліку: ')+plan.url+' · '+(!check?'Оберіть адресата':check.status==='ready'?'Готово до копіювання':check.status==='checking'?'Перевіряємо…':check.message+' Оновіть склад для повторної перевірки.'):plan.error;
  $('directCopyLink').disabled=directBusy||!g||isBlocked(g)||check?.status!=='ready'||!!(x?.targetUrl&&!tracked);
  $('directAssign').disabled=directBusy||!x?.targetUrl||!g||isBlocked(g)||!!tracked||['pending','published'].includes(last?.status);
@@ -693,6 +694,18 @@ function directPostText(c,url){
  else if(c.targetUrl&&target!==c.targetUrl)txt=txt.replaceAll(c.targetUrl,target);
  return target&&!txt.includes(target)?[txt,target].filter(Boolean).join('\n\n'):txt;
 }
+// Ready Post 1: one clipboard action, the Studio text and only the share-card URL
+// in place of the original ticket link. Tolerate an accidental space in that URL.
+function directCardPostText(c,url,tracked){
+ let txt=String(c.text||'');
+ const links=[...new Set([tracked,c.targetUrl,url].filter(Boolean).map(String))].sort((a,b)=>b.length-a.length);
+ const escapeChar=ch=>ch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const alternatives=links.map(link=>Array.from(link).map(escapeChar).join('[ \\t]*'));
+ const pattern=new RegExp('\\{\\{LINK\\}\\}|(?:'+alternatives.join('|')+')(?=$|\\s|[),.!;])','g');
+ let inserted=false;
+ txt=txt.replace(pattern,()=>{if(inserted)return '';inserted=true;return url;}).trim();
+ return inserted?txt:[txt,url].filter(Boolean).join('\n\n');
+}
 function directAssignLink(){
  const x=directCurrent(),g=db.groups.find(y=>y.id===directRecipient);if(directBusy||!x?.targetUrl||!g||isBlocked(g))return;
  const existing=directFindStored(x);if(['pending','published'].includes(existing&&record(g.id,existing.id)?.status))return;
@@ -705,12 +718,12 @@ async function directCopyTrackedLink(){
  const plan=directSharePlan(x,previous,tracked);
  if(directBusy||!x||!g||isBlocked(g)||!plan.url||shareChecks.get(plan.url)?.status!=='ready'||(x.targetUrl&&!tracked))return;
  directBusy=true;try{
- const c=directStoreMaterial(x);await copy(plan.url);
+ const c=directStoreMaterial(x);await copy(directCardPostText(c,plan.url,tracked));
  const last=record(g.id,c.id);
  if(!last||!['prepared','pending','published'].includes(last.status)){
- const entry={id:id(),groupId:g.id,campaignId:c.id,status:'prepared',url:'',note:'Посилання готової картки скопійовано',at:new Date().toISOString(),publishedAt:''};
- db.journal.push(entry);if(!save()){db.journal.pop();throw Error('Картку скопійовано, але облік не збережено.');}}
- $('directFeedback').textContent='Посилання готової картки скопійовано. Відкрийте Facebook, вставте Ctrl + V та надішліть. Нічого ще не опубліковано.';
+ const entry={id:id(),groupId:g.id,campaignId:c.id,status:'prepared',url:'',note:'Готовий допис із карткою скопійовано',at:new Date().toISOString(),publishedAt:''};
+ db.journal.push(entry);if(!save()){db.journal.pop();throw Error('Допис скопійовано, але облік не збережено.');}}
+ $('directFeedback').textContent='Готовий допис скопійовано. Відкрийте Facebook, вставте Ctrl + V (текст і клікабельна картка) та надішліть. Нічого ще не опубліковано.';
  }catch(e){$('directFeedback').textContent=e.message;}finally{directBusy=false;directRender();}
 }
 async function directPrepare(){
