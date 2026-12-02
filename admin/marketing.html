@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8" />
-  <title>VA Marketing V2.25 — Protected Journal 1 · Channels Journal 1</title>
+  <title>VA Marketing V2.25 — Protected Journal 1 · Channels Analytics 1</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../shared/event-taxonomy.js?v=1.0.0-20260901"></script>
@@ -521,7 +521,7 @@ textarea::placeholder{
       <div>
         <div class="eyebrow">VA • Marketing OS</div>
         <h1>Marketing Control Center V2.25</h1>
-        <div class="muted">Protected Journal 1 · Channels Journal 1 · Академія руху</div>
+        <div class="muted">Protected Journal 1 · Channels Analytics 1 · Академія руху</div>
         <div class="muted">
           Робоче місце маркетолога: факт → дослідження → аудиторія → рішення → дія → Paid → Retention/LTV → Advocacy → нове знання.
           Operating Loop V1 не створює нових функцій — він з'єднує вже перевірені модулі VA в один робочий цикл.
@@ -653,7 +653,11 @@ let CRO_REPORT_BUSY = false;
 let CRO_REPORT_ERROR = "";
 let CRO_PERIOD = "30d";
 let CRO_SEANCE_FILTER = "__context__";
-let CRO_BREAKDOWN_TAB = "sources";
+let CRO_BREAKDOWN_TAB = "campaigns";
+let VA_PLACEMENT_DETAIL = null;
+let VA_PLACEMENT_DETAIL_ERROR = "";
+let VA_PLACEMENT_FINANCE = null;
+let VA_PLACEMENT_FINANCE_ERROR = "";
 
 const AB_STORAGE_KEY = "va_marketing_ab_experiments_v1";
 let AB_EXPERIMENTS = [];
@@ -7890,9 +7894,77 @@ function croSeanceLabel(id){
   return `${s.show||s.id}${s.date ? " • "+fmtDate(s.date) : ""}${s.time ? " "+s.time : ""}`;
 }
 
+// Channels Analytics 1: join the existing browser registry to existing protected reads.
+// No new placement, tracking code, server table, or permissions.
+function vaPlacementRegistryRows(){
+  const raw=localStorage.getItem('va_fb_groups_desk_v1');
+  if(!raw)return [];
+  const db=JSON.parse(raw);
+  const ids=SEANCES.filter(s=>!s.venue_id||s.venue_id==='academy').map(s=>String(s.id));
+  const sid=croResolvedSeanceId();
+  const materials=new Map((db.campaigns||[]).map(m=>[String(m.id),m]));
+  return vaFbJournalRows(db,sid?[sid]:ids,true).filter(r=>{
+    try{const u=new URL(materials.get(r.materialId)?.targetUrl);return u.origin==='https://vash-admin.com'&&['/afisha','/afisha/'].includes(u.pathname);}catch(_){return false;}
+  });
+}
+function vaPlacementNames(code){
+  try{
+    const raw=localStorage.getItem('va_fb_groups_desk_v1');
+    if(!raw)return [];
+    const db=JSON.parse(raw);
+    if(db?.version!==1)return [];
+    const groups=new Map((db.groups||[]).map(g=>[String(g.id),g]));
+    const names=new Set();
+    for(const links of Object.values(db.trackingUrls||{}))for(const [gid,link] of Object.entries(links||{})){
+      try{const u=new URL(link);if(u.origin==='https://vash-admin.com'&&u.searchParams.get('utm_campaign')===code&&groups.has(gid))names.add(String(groups.get(gid).name||gid));}catch(_){}
+    }
+    return [...names];
+  }catch(_){return [];}
+}
 function croCampaignLabel(id){
+  const names=vaPlacementNames(String(id||''));
+  if(names.length)return names.join(' / ');
   const c=CAMPAIGNS.find(x=>String(x.id)===String(id));
-  return c?.name ? `${c.name} • ${id}` : String(id||"—");
+  return c?.name ? c.name : String(id||"—");
+}
+function vaPlacementMetrics(rows, report, finance, from){
+  const stats=new Map((report?.campaigns||[]).map(r=>[String(r.key),r]));
+  const unique=new Map();
+  for(const r of rows){
+    if(!r.tracking)continue;
+    if(unique.has(r.tracking)){
+      const prior=unique.get(r.tracking);
+      if(prior.group!==r.group||prior.material!==r.material)prior.conflict=true;
+      continue;
+    }
+    unique.set(r.tracking,{...r});
+  }
+  for(const [code,v] of stats)if(/^VAC-CH-[a-f0-9]{32}$/i.test(code)&&!unique.has(code))unique.set(code,{tracking:code,group:code==='VAC-CH-00000000000000000000000000000000'?'Контрольний маршрут VA':'Невідомий адресат',material:code==='VAC-CH-00000000000000000000000000000000'?'Перевірка системи':'Немає у локальному реєстрі',channel:'',status:'unknown',sid:''});
+  const since=from?Date.parse(from):-Infinity;
+  const ticketsByOrder=new Map();
+  if(finance)for(const t of finance.tickets){const id=String(t.order_id||'');if(id)ticketsByOrder.set(id,(ticketsByOrder.get(id)||0)+1);}
+  const paidByCode=new Map(),seen=new Set();
+  if(finance)for(const o of finance.orders){
+    const code=String(o.marketing_campaign_id||''),id=String(o.order_id||o.id||''),stamp=Date.parse(o.created_at||'');
+    if(!id||seen.has(id)||!unique.has(code)||!Number.isFinite(stamp)||stamp<since||stamp>finance.asOf||String(o.status||'').toLowerCase()!=='paid')continue;
+    seen.add(id);const f=paidByCode.get(code)||{orders:0,tickets:0,revenue:0};
+    f.orders++;f.tickets+=ticketsByOrder.get(id)||0;f.revenue+=Number(o.amount)||0;paidByCode.set(code,f);
+  }
+  return [...unique.values()].map(r=>({...r,cro:stats.get(r.tracking)||{},finance:finance?(paidByCode.get(r.tracking)||{orders:0,tickets:0,revenue:0}):null})).sort((a,b)=>Number(b.cro.sessions||0)-Number(a.cro.sessions||0)||a.group.localeCompare(b.group,'uk'));
+}
+function vaPlacementReportHtml(){
+  if(!VA_STAFF_READY||!CRO_REPORT||CRO_REPORT_KEY!==croParamsKey()||CRO_REPORT_BUSY)return '';
+  let rows;try{rows=vaPlacementMetrics(vaPlacementRegistryRows(),VA_PLACEMENT_DETAIL||CRO_REPORT,VA_PLACEMENT_FINANCE,croPeriodFromIso());}
+  catch(e){return `<div class="box"><h3>Результати за адресатами</h3><div class="notice bad">${esc(e.message)}</div></div>`;}
+  const statuses={prepared:'Підготовлено',not_sent:'Не відправлено',pending:'На модерації',published:'Опубліковано',rejected:'Відхилено',skipped:'Пропущено',unknown:'Невідомо'};
+  const money=n=>Number(n).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2});
+  return `<div class="box" style="margin:14px 0"><h3>Результати за рекламними адресатами</h3>
+  <div class="muted">Facebook / Telegram · вибраний період і сеанс. Загальні матеріали включено: показники залу та продажів стосуються вибраного сеансу або всіх сеансів. Один рядок на VAC-CH. Підготовлено не означає опубліковано.</div>
+  <div class="micro" style="margin-top:8px">${VA_PLACEMENT_DETAIL?"Афіша — вхід за індивідуальним посиланням (один на вкладку / матеріал). Загальна афіша врахована незалежно від вибраного сеансу. Зал / місце / замовлення / Checkout — шляхи без позначених контрольних сеансів. Контроль — окремо; нові перевірки з реального допису треба позначити за сеансом CRO. Історичні входи на афішу до встановлення лічильника не відновлюються.":"Новий звіт недоступний. Афіша та контроль — невідомо; старі показники CRO включають контрольні переходи."} Оплачені замовлення, квитки та сума — за захищеними даними замовлень зі статусом paid (за датою створення); не банківська звірка.</div>
+  ${VA_PLACEMENT_DETAIL_ERROR?`<div class="notice bad">Новий звіт недоступний: ${esc(VA_PLACEMENT_DETAIL_ERROR)}</div>`:''}
+  ${VA_PLACEMENT_FINANCE_ERROR?`<div class="notice bad">Фінансові дані недоступні: ${esc(VA_PLACEMENT_FINANCE_ERROR)}</div>`:''}
+  <div style="overflow:auto;margin-top:10px"><table><thead><tr><th>Адресат / матеріал</th><th>Стан</th><th>Афіша</th><th>Зал</th><th>Місце</th><th>Замовлення (крок)</th><th>Checkout</th><th>Контроль (афіша / зал)</th><th>Оплачені замовлення</th><th>Квитки</th><th>Сума, грн</th></tr></thead><tbody>
+  ${rows.length?rows.map(r=>`<tr><td><b title="${escAttr(r.tracking)}">${esc(r.group)}</b><br><span class="micro">${esc(r.channel==='telegram'?'Telegram':r.channel==='facebook'?'Facebook':'')} · ${esc(r.material)}</span>${r.conflict?'<br><span class="micro">Конфлікт назв у реєстрі</span>':''}</td><td>${esc(statuses[r.status]||'Невідомо')}</td><td>${VA_PLACEMENT_DETAIL?Number(r.cro.afisha_views||0):"—"}</td><td>${Number(r.cro.sessions||0)}</td><td>${Number(r.cro.seat_selected||0)}</td><td>${VA_PLACEMENT_DETAIL?Number(r.cro.order_open||0):"—"}</td><td>${Number(r.cro.checkout_open||0)}</td><td>${VA_PLACEMENT_DETAIL?`${Number(r.cro.test_views||0)} / ${Number(r.cro.test_hall||0)}`:"—"}</td><td>${r.finance?r.finance.orders:'—'}</td><td>${r.finance?r.finance.tickets:'—'}</td><td>${r.finance?money(r.finance.revenue):'—'}</td></tr>`).join(''):'<tr><td colspan="11" class="muted">Немає індивідуальних посилань у цьому розрізі.</td></tr>'}</tbody></table></div></div>`;
 }
 
 function croDeviceLabel(key){
@@ -7913,7 +7985,7 @@ function croBreakdownLabel(tab,key){
 function croStageData(){
   const f=CRO_REPORT?.funnel||{};
   return [
-    ["source_touch","Вхід",Number(f.source_touch||0)],
+    ["source_touch","Вхід CRO (зал)",Number(f.source_touch||0)],
     ["hall_open","Зал",Number(f.hall_open||0)],
     ["seat_selected","Вибір місця",Number(f.seat_selected||0)],
     ["order_open","Замовлення",Number(f.order_open||0)],
@@ -8062,7 +8134,7 @@ function croBreakdownHtml(){
             ${rows.length ? rows.map(r=>{
               const sessions=Number(r.sessions||0), paid=Number(r.paid||0);
               return `<tr>
-                <td><b>${esc(croBreakdownLabel(CRO_BREAKDOWN_TAB,r.key))}</b></td>
+                <td><b title="${escAttr(r.key)}">${esc(croBreakdownLabel(CRO_BREAKDOWN_TAB,r.key))}</b></td>
                 <td>${sessions}</td>
                 <td>${Number(r.seat_selected||0)}</td>
                 <td>${Number(r.checkout_open||0)}</td>
@@ -8098,9 +8170,12 @@ async function loadCROReport(){
 
   CRO_REPORT_BUSY=true;
   CRO_REPORT_ERROR="";
+  VA_PLACEMENT_FINANCE=null; VA_PLACEMENT_FINANCE_ERROR="";
+  VA_PLACEMENT_DETAIL=null; VA_PLACEMENT_DETAIL_ERROR="";
   renderCROSection();
 
   try{
+    const requestedPeriod=CRO_PERIOD;
     const params={
       p_seance_id:croResolvedSeanceId(),
       p_from:croPeriodFromIso(),
@@ -8110,15 +8185,26 @@ async function loadCROReport(){
     const {data,error}=await sb.rpc("cro_report_v1",params);
     if(error) throw error;
 
+    try{
+      const detail=await sb.rpc("va_academy_placement_report_v1",params);
+      if(detail.error)throw detail.error;
+      if(!Array.isArray(detail.data?.campaigns))throw Error("Невірний формат нового звіту");
+      VA_PLACEMENT_DETAIL=detail.data;
+    }catch(e){VA_PLACEMENT_DETAIL_ERROR=String(e?.message||e);}
+    // Existing authenticated read only. Failure is shown as unavailable, not zero.
+    try{
+      const [orders,tickets]=await Promise.all([fetchAll("orders","*",params.p_seance_id),fetchAll("tickets","*",params.p_seance_id)]);
+      VA_PLACEMENT_FINANCE={orders,tickets,asOf:Date.now()};
+    }catch(e){VA_PLACEMENT_FINANCE_ERROR=String(e?.message||e);}
     CRO_REPORT=data||{};
-    CRO_REPORT_KEY=croParamsKey();
+    CRO_REPORT_KEY=JSON.stringify({period:requestedPeriod,seance:params.p_seance_id||""});
   }catch(e){
     console.error("CRO report error",e);
     CRO_REPORT=null;
     CRO_REPORT_ERROR=String(e?.message||e||"Не вдалося завантажити CRO.");
   }finally{
     CRO_REPORT_BUSY=false;
-    renderCROSection();
+    if(ACTIVE_SECTION===8)renderCROSection();
   }
 }
 
@@ -8167,7 +8253,7 @@ function renderCROSection(){
       ${loss
         ? `<div class="cro-insight"><b>Найбільша втрата:</b> ${esc(loss.from)} → ${esc(loss.to)}: мінус <b>${loss.lost}</b> шлях(и) • втрата ${loss.lossPct}% • перехід ${loss.conversion}%.</div>`
         : Number(CRO_REPORT.journeys||0) > 0
-          ? `<div class="notice good"><b>Втрат на поточній вибірці не зафіксовано.</b> Усі зафіксовані шляхи пройшли до Paid.</div>`
+          ? `<div class="notice good"><b>Втрат на поточній вибірці не зафіксовано.</b> Між зафіксованими етапами не видно зменшення. Це не підтверджує покупку кожним відвідувачем.</div>`
           : `<div class="notice"><b>Даних поки недостатньо для розрахунку втрат.</b></div>`
       }
 
@@ -8178,6 +8264,7 @@ function renderCROSection(){
         Один покупець може мати кілька сеансів; CRO рахує окремий шлях як session_id + seance_id. PII у звіт не повертається.
       </div>
 
+      ${vaPlacementReportHtml()}
       ${croBreakdownHtml()}
     ` : ""}
   `;
