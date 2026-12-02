@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal · Workspace Split 1 · General Share Card 1.3</title>
+<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal · Workspace Split 1 · General Share Card 1.4</title>
 <style>
 :root{--bg:#071426;--panel:#102641;--p2:#091d33;--line:#294563;--text:#f7fbff;--muted:#b4c5d8;--blue:#358eff;--green:#1caa67;--yellow:#ecc14d;--red:#d96262}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
@@ -21,7 +21,7 @@ body.directory-mode #directLegacy > summary,body.directory-mode #directLegacy > 
 </head>
 <body><script>if(new URLSearchParams(location.search).get('view')==='recipients')document.body.classList.add('directory-mode');</script><main>
 <div class="top">
- <div class="title"><h1 id="workspaceTitle">📦 VA · Розповсюдження</h1><p id="workspaceSubtitle">Готова продукція → адресат → відправлення · General Share Card 1.3</p></div>
+ <div class="title"><h1 id="workspaceTitle">📦 VA · Розповсюдження</h1><p id="workspaceSubtitle">Готова продукція → адресат → відправлення · General Share Card 1.4</p></div>
  <div class="flex"><a class="btn soft" href="./advertising-office.html">← Рекламний відділ</a><a class="btn soft" id="switchWorkspace" href="./facebook-groups.html?view=recipients">Рекламні канали</a><a class="btn soft" href="./advertising-office.html?view=planning">Черга / API</a><a class="btn soft" href="./marketing.html" target="_blank" rel="noopener">Marketing</a><button class="btn" id="exportBtn">⬇ Зберегти архів JSON</button><label class="btn fileinput">⬆ Відновити з JSON<input type="file" id="importFile" accept="application/json,.json" /></label></div>
 </div>
 <div class="notice" id="storageWarning">Облік підготовки — автоматично в Marketing. Фактичне відправлення та схвалення підтверджуються у Facebook. Реєстр і журнал поки зберігаються у цьому браузері.</div>
@@ -35,7 +35,7 @@ body.directory-mode #directLegacy > summary,body.directory-mode #directLegacy > 
 <div class="direct-preview" style="margin-top:15px"><div id="directMedia"></div><div style="min-width:0"><h3 id="directTitle">Оберіть матеріал</h3><div class="text-preview" id="directText"></div><div class="hint" id="directLink"></div></div></div>
 <div class="flex" style="margin-top:14px"><button class="btn" id="directAssign" disabled>3. Присвоїти індивідуальне посилання</button><button class="btn primary" id="directCopyLink" disabled>Копіювати готовий допис</button><button class="btn soft" id="directOpen" disabled>Відкрити Facebook</button></div>
 <div class="hint" id="directFeedback" role="status" style="margin-top:8px">Скопіюйте готовий допис із клікабельною карткою та вставте у Facebook. Публікацію підтверджуєте у Facebook.</div>
-<details style="margin-top:12px" id="directShareSettings"><summary>Налаштування карток Facebook (одноразово)</summary><div class="field" style="margin-top:8px"><label for="directShareEndpoint">HTTPS-адреса VA Share Card</label><input type="url" id="directShareEndpoint" placeholder="https://…workers.dev" autocomplete="off"><div class="flex"><button class="btn soft" id="directShareSave">Перевірити та зберегти</button><span class="hint" id="directShareStatus" role="status"></span></div></div></details>
+<div id="generalRegisterBox" class="notice hidden"><b>Реєстрація публічної картки</b><p class="hint">Один раз для кожної нової версії PNG. Ключ не зберігається у браузері. Старі картки залишаються чинними.</p><div class="flex"><input id="generalRegisterKey" type="password" autocomplete="off" placeholder="Ключ реєстрації VA" style="padding:9px;max-width:300px"><button class="btn primary" id="generalRegisterBtn">Зареєструвати картку</button></div><span id="generalRegisterStatus" class="hint" role="status"></span></div><details style="margin-top:12px" id="directShareSettings"><summary>Налаштування карток Facebook (одноразово)</summary><div class="field" style="margin-top:8px"><label for="directShareEndpoint">HTTPS-адреса VA Share Card</label><input type="url" id="directShareEndpoint" placeholder="https://…workers.dev" autocomplete="off"><div class="flex"><button class="btn soft" id="directShareSave">Перевірити та зберегти</button><span class="hint" id="directShareStatus" role="status"></span></div></div></details>
 <details style="margin-top:8px"><summary>Ручний спосіб (для матеріалів без публічної картки)</summary><div class="flex" style="margin-top:8px"><button class="btn soft" id="directManual" disabled>Копіювати текст + відкрити Facebook</button><button class="btn soft" id="directImage" disabled>Копіювати зображення</button><a class="btn soft hidden" id="directFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div></details>
 
 </section>
@@ -638,17 +638,39 @@ let shareOrigin='';try{shareOrigin=localStorage.getItem(SHARE_CONFIG_KEY)||'';}c
 const shareChecks=new Map();
 // Registered public general issues; preserve the original local material ID and tracking.
 const SHARE_GENERAL = new Map([["local-digest:weekly-mx5zluq1-qb2uaxj", {"id": "weekly-mx5zluq1-qb2uaxj", "title": "Академія руху — квитки онлайн", "mediaUrl": "https://fhusjlkneckbvnrdhbil.supabase.co/storage/v1/object/public/content-studio/ready/digests/1796207559193-reklama-va.png", "targetUrl": "https://vash-admin.com/afisha"}]]);
+// Each signed card is immutable and keyed by exact artwork version. No admin key persisted.
+const GENERAL_CACHE='va_general_signed_cards_v1';
+let generalBusy=false;
+function generalDescriptor(material){
+ if(!material||material.kind!=='png'||!/^local-digest:weekly-[a-z0-9-]{5,100}$/.test(material.sourceId)||material.seanceId||material.targetUrl!=='https://vash-admin.com/afisha')return null;
+ const prefix='https://fhusjlkneckbvnrdhbil.supabase.co/storage/v1/object/public/content-studio/ready/digests/';
+ const file=String(material.mediaUrl||'').startsWith(prefix)?material.mediaUrl.slice(prefix.length):'';
+ if(!/^\d{10,16}-[A-Za-z0-9_.-]{1,180}\.png$/i.test(file)||!material.title||material.title.length>180)return null;
+ return {id:material.sourceId.slice('local-digest:'.length),title:material.title,file};
+}
+function generalCacheKey(p){return JSON.stringify([shareOrigin,p.id,p.title,p.file]);}
+function signedPath(p){try{const v=JSON.parse(localStorage.getItem(GENERAL_CACHE)||'{}')[generalCacheKey(p)];return typeof v==='string'&&/^\/g\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(v)&&v.length<1510?v:'';}catch{return '';}}
+async function registerGeneral(){
+ const x=directCurrent(),material=x?.choice.startsWith('warehouse:')?x:directWarehouse.find(y=>directEqual(y,x));const p=generalDescriptor(material),input=$('generalRegisterKey'),token=input.value.trim();
+ if(!p||!shareOrigin||generalBusy)return;if(token.length<32){$('generalRegisterStatus').textContent='Вкажіть ключ (щонайменше 32 символи).';return;}
+ input.value='';generalBusy=true;$('generalRegisterBtn').disabled=true;$('generalRegisterStatus').textContent='Реєструємо…';
+ try{const origin=shareEndpoint(shareOrigin),r=await fetch(origin+'/register-general',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(p),redirect:'error',signal:AbortSignal.timeout(12000)});const data=await r.json();if(!r.ok)throw Error(data.error||'HTTP '+r.status);if(typeof data.path!=='string'||!/^\/g\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(data.path))throw Error('Некоректна відповідь Worker.');
+ const cache=JSON.parse(localStorage.getItem(GENERAL_CACHE)||'{}');cache[JSON.stringify([origin,p.id,p.title,p.file])]=data.path;localStorage.setItem(GENERAL_CACHE,JSON.stringify(cache));shareChecks.clear();$('generalRegisterStatus').textContent='Картку зареєстровано.';
+ }catch(e){$('generalRegisterStatus').textContent=e.message;}finally{generalBusy=false;$('generalRegisterBtn').disabled=false;directRender();}
+}
 function shareEndpoint(raw){const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/'||u.port)throw Error('Вкажіть лише кореневу HTTPS-адресу Worker.');return u.origin;}
 function directSharePlan(x,c,tracked){
  if(!x)return {error:'Оберіть готовий матеріал.'};
  if(!shareOrigin)return {error:'Спочатку одноразово підключіть VA Share Card.'};
  let material=x.choice.startsWith('warehouse:')?x:directWarehouse.find(y=>directEqual(y,x));
  const general=material&&SHARE_GENERAL.get(material.sourceId);
- if(!material||material.kind!=='png'||(!SHARE_ID.test(material.sourceId)&&!general))return {error:'Публічна картка доступна для PNG із серверного складу Studio або зареєстрованих загальних випусків. Інші матеріали — ручний спосіб.'};
- if(general&&(material.title!==general.title||material.mediaUrl!==general.mediaUrl||material.targetUrl!==general.targetUrl||material.seanceId))return {error:'Загальний випуск змінено. Потрібно оновити його публічну картку.'};
+ const staticOK=general&&material.title===general.title&&material.mediaUrl===general.mediaUrl&&material.targetUrl===general.targetUrl&&!material.seanceId;
+ const desc=generalDescriptor(material),registered=desc?signedPath(desc):'';
+ if(!material||material.kind!=='png'||(!SHARE_ID.test(material.sourceId)&&!staticOK&&!desc))return {error:'Публічна картка доступна для готового PNG зі складу Studio або загального випуску з ціллю /afisha.'};
+ if(desc&&!staticOK&&!registered)return {error:'Зареєструйте нову версію публічної картки нижче.',register:true};
  if(material.targetUrl){let target;try{target=new URL(material.targetUrl);}catch{return {error:'Некоректна ціль матеріалу.'};}if(target.origin!=='https://vash-admin.com')return {error:'Картка V1 підтримує цільові посилання лише на сайт VA.'};}
  try{
-  const u=new URL('/m/'+(general?general.id:material.sourceId),shareEndpoint(shareOrigin));
+  const u=new URL(registered||('/m/'+(staticOK?general.id:material.sourceId)),shareEndpoint(shareOrigin));
   if(tracked){const t=new URL(tracked),c=t.searchParams.get('utm_campaign'),d=t.searchParams.get('utm_content'),p=t.searchParams.get('va_parent_campaign');if(!/^VAC-CH-[a-f0-9]{32}$/i.test(c||'')||!/^DST-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(d||'')||p&&!/^VAC-(?!CH-)[A-Za-z0-9_-]{1,150}$/.test(p))throw Error('Некоректні збережені мітки.');for(const [k,v] of Object.entries({utm_source:'facebook',utm_medium:'outreach',utm_campaign:c,utm_content:d,...(p?{va_parent_campaign:p}:{})}))u.searchParams.set(k,v);}
   return {url:u.href};
  }catch(e){return {error:e.message};}
@@ -675,6 +697,7 @@ function directRender(){
  if(x&&plan.url)$('directText').textContent=directCardPostText(c||x,plan.url,tracked);
  else if(c&&g&&tracked)$('directText').textContent=directPostText(c,tracked);
  $('directLink').textContent=plan.url?(tracked?'Індивідуальна картка: ':'Картка без індивідуального обліку: ')+plan.url+' · '+(!check?'Оберіть адресата':check.status==='ready'?'Готово до копіювання':check.status==='checking'?'Перевіряємо…':check.message+' Оновіть склад для повторної перевірки.'):plan.error;
+ const registrationPlan=directSharePlan(x,c,tracked);$('generalRegisterBox').classList.toggle('hidden',!registrationPlan.register);
  $('directCopyLink').disabled=directBusy||!g||isBlocked(g)||check?.status!=='ready'||!!(x?.targetUrl&&!tracked);
  $('directAssign').disabled=directBusy||!x?.targetUrl||!g||isBlocked(g)||!!tracked||['pending','published'].includes(last?.status);
  $('directAssign').textContent=tracked?'3. Індивідуальне посилання присвоєно':x&&!x.targetUrl?'3. Посилання не потрібне':'3. Присвоїти індивідуальне посилання';
@@ -753,7 +776,7 @@ async function directPrepare(){
  }catch(e){$('directFeedback').textContent=e.message;}finally{directBusy=false;directRender();}
 }
 async function directCopyImage(){const x=directCurrent();if(!x?.mediaUrl||x.kind==='mp4')return;try{if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Копіювання зображень не підтримується.');const r=await fetch(x.mediaUrl);if(!r.ok)throw Error('Файл недоступний.');let blob=await r.blob();if(blob.type!=='image/png') {const img=await createImageBitmap(blob);const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;canvas.getContext('2d').drawImage(img,0,0);img.close();blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}if(!blob)throw Error('Не вдалося підготувати PNG.');await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);$('directFeedback').textContent='Зображення скопійовано. Вставте його у відкритий допис. Буфер тексту замінено.';}catch(e){$('directFeedback').textContent=e.message+' Скористайтеся «Відкрити файл».';}}
-$('directMaterial').onchange=e=>{directSelected=e.target.value;directRender();};$('directRecipient').onchange=e=>{directRecipient=e.target.value;directRender();};$('directSearch').oninput=directRender;$('directGroupSearch').oninput=directRender;$('directRefresh').onclick=directLoad;$('directAssign').onclick=directAssignLink;$('directCopyLink').onclick=directCopyTrackedLink;$('directOpen').onclick=()=>{const g=db.groups.find(y=>y.id===directRecipient);if(g&&!isBlocked(g))window.open(g.url,'_blank','noopener,noreferrer');};$('directManual').onclick=directPrepare;$('directShareSave').onclick=saveShareEndpoint;$('directShareEndpoint').value=shareOrigin;if(!shareOrigin)$('directShareSettings').open=true;$('directImage').onclick=directCopyImage;
+$('directMaterial').onchange=e=>{directSelected=e.target.value;directRender();};$('directRecipient').onchange=e=>{directRecipient=e.target.value;directRender();};$('directSearch').oninput=directRender;$('directGroupSearch').oninput=directRender;$('directRefresh').onclick=directLoad;$('directAssign').onclick=directAssignLink;$('directCopyLink').onclick=directCopyTrackedLink;$('directOpen').onclick=()=>{const g=db.groups.find(y=>y.id===directRecipient);if(g&&!isBlocked(g))window.open(g.url,'_blank','noopener,noreferrer');};$('directManual').onclick=directPrepare;$('generalRegisterBtn').onclick=registerGeneral;$('directShareSave').onclick=saveShareEndpoint;$('directShareEndpoint').value=shareOrigin;if(!shareOrigin)$('directShareSettings').open=true;$('directImage').onclick=directCopyImage;
 $('directEditRecipient').onclick=()=>{const g=db.groups.find(y=>y.id===directRecipient);if(g)groupEdit(g);};
 // Marketing owns confirmation; reload the shared registry after another tab updates it.
 window.addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;try{const v=JSON.parse(e.newValue);if(v.version!==1||!Array.isArray(v.groups)||!Array.isArray(v.campaigns)||!Array.isArray(v.journal))return;db=v;db.trackingUrls??={};renderCampaigns();render();directRender();}catch{}});
