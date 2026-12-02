@@ -4,7 +4,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VA Content Studio V1.8.3 · Route Fix 1</title>
+    <title>VA Content Studio V1.8.3 · General Issue 1</title>
     <style>
       :root {
         --bg: #061426;
@@ -877,7 +877,7 @@
       <header class="hero">
         <div class="hero-row">
           <div>
-            <h1>VA Content Studio V1.8.2</h1>
+            <h1>VA Content Studio V1.8.3 · General Issue 1</h1>
             <div class="lead">
               Майданчик → проєкт → бібліотека → виробництво → кабінет каналу →
               склад готової продукції → історія.
@@ -925,9 +925,10 @@
             <div class="field"><label>Початок періоду</label><input type="date" id="digestFrom" /></div>
             <div class="field"><label>Кінець періоду</label><input type="date" id="digestTo" /></div>
           </div>
-          <div class="field"><label>Майданчик добірки</label><select id="digestVenueFilter"><option value="">Усі майданчики</option></select><div class="field-note">Фільтр відбору подій. Для міської афіші можна обрати декілька майданчиків.</div></div>
-          <div class="field"><label>Події для зведеної афіші (можна обрати декілька)</label><div id="digestSeanceList" class="compact" style="max-height:260px;overflow:auto"></div></div>
-          <div class="card" style="background:#081b30;margin-bottom:14px;border-color:#365f83">
+          <div class="field"><label>Тип рекламного випуску</label><select id="digestIssueType"><option value="digest">Зведена афіша / добірка подій</option><option value="general">Загальний рекламний матеріал (без сеансу)</option></select><div class="field-note">Для загального матеріалу завантажте готову PNG та введіть текст. Сеанс не потрібен.</div></div>
+          <div class="field"><label>Майданчик випуску</label><select id="digestVenueFilter"><option value="">Усі майданчики</option></select><div class="field-note">Фільтр відбору подій. Для міської афіші можна обрати декілька майданчиків.</div></div>
+          <div class="field" id="digestEventsField"><label>Події для зведеної афіші (можна обрати декілька)</label><div id="digestSeanceList" class="compact" style="max-height:260px;overflow:auto"></div></div>
+          <div class="card" id="digestCompositionField" style="background:#081b30;margin-bottom:14px;border-color:#365f83">
             <h3>🎨 Візуали для зведеної афіші</h3>
             <p class="muted" style="margin:0 0 12px">Використовуйте затверджені афіші з бібліотеки проєкту або виберіть вихідні PNG з комп'ютера. Вихідні файли не змінюються. Збережена зведена PNG — окремий рекламний файл.</p>
             <div id="digestVisualSources" class="grid-2"></div>
@@ -939,7 +940,7 @@
             <canvas id="digestPreviewCanvas" width="1200" height="1500" class="hidden" style="display:block;width:min(100%,480px);height:auto;border-radius:10px;border:1px solid #365f83" aria-label="Попередній перегляд зведеної афіші"></canvas>
             <div class="field-note">Під час вибору локальних PNG вони використовуються лише для цієї збірки в браузері. Після завантаження композиції у Storage її URL зберігається разом із випуском.</div>
           </div>
-          <div class="toolbar"><button class="btn blue" id="digestGenerateBtn">Скласти текст із подій</button><span class="muted">Текст можна довільно відредагувати.</span></div>
+          <div class="toolbar" id="digestGenerateField"><button class="btn blue" id="digestGenerateBtn">Скласти текст із подій</button><span class="muted">Текст можна довільно відредагувати.</span></div>
           <div class="field"><label>Український текст публікації</label><textarea id="digestText" class="editor" maxlength="20000" placeholder="🎭 Афіша на тиждень..."></textarea></div>
           <div class="grid-2">
             <div class="field"><label>URL зведеної PNG-афіші (необов'язково)</label><input id="digestMedia" type="url" maxlength="1600" placeholder="https://.../weekly-poster.png" /></div>
@@ -7193,7 +7194,12 @@
         root.innerHTML= rows.length ? rows.map(s=>`<label style="display:flex;gap:9px;align-items:center;margin-bottom:8px;color:#f7fbff"><input type="checkbox" data-digest-seance value="${esc(s.id)}" ${chosen.has(String(s.id))?"checked":""} style="width:auto"/><span>${esc(seanceLabel(s))} · ${esc(venueName(venueKey(s)))}</span></label>`).join("") : '<p class="muted">Немає сеансів за вибраний період і майданчик. Можна змінити період або обрати «Усі майданчики».</p>';
         renderDigestVisualSources();
       }
-      function digestChosen() { return [...document.querySelectorAll("[data-digest-seance]:checked")].map(x=>x.value); }
+      function digestGeneral() { return $("digestIssueType").value === "general"; }
+      function digestModeUI() {
+        const general=digestGeneral();
+        for(const id of ["digestEventsField","digestCompositionField","digestGenerateField"]) $(id).style.display=general?"none":"";
+      }
+      function digestChosen() { return digestGeneral()?[]:[...document.querySelectorAll("[data-digest-seance]:checked")].map(x=>x.value); }
       function digestResetPreview() {
         digestBuiltImage=null;
         $("digestPreviewCanvas").classList.add("hidden");
@@ -7310,6 +7316,7 @@
       }
       function digestNew() {
         digestCurrentId=null;digestVisuals.clear();digestResetPreview();
+        $("digestIssueType").value="digest";digestModeUI();
         $("digestTitle").value=""; $("digestText").value=""; $("digestMedia").value="";
         $("digestTarget").value="https://vash-admin.com/afisha"; $("digestImageFile").value="";
         $("digestSaveBtn").textContent="Зберегти випуск";
@@ -7331,11 +7338,12 @@
         if(!target) throw new Error("Укажіть правильне посилання на вітрину або канал.");
         if(mediaRaw&&!media) throw new Error("Неправильний URL PNG-афіші.");
         if(!body) throw new Error("Додайте текст публікації.");
-        if(!chosen.length) throw new Error("Оберіть щонайменше один реальний сеанс. Фіктивні сеанси не створюються.");
+        const general=digestGeneral();
+        if(!general&&!chosen.length) throw new Error("Оберіть щонайменше один реальний сеанс. Фіктивні сеанси не створюються.");
         return { id:digestCurrentId||`weekly-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`,
           title,venue_id:$("digestVenueFilter").value||"",date_from:from,date_to:to,seance_ids:chosen,
           visual_sources:Object.fromEntries(chosen.map(id=>[id,digestVisuals.get(id)?.url||""]).filter(([,url])=>!!digestUrl(url))),
-          target_url:target,media_url:media,text:body,channel:"facebook",kind:"weekly_digest",
+          target_url:target,media_url:media,text:body,channel:"facebook",kind:"weekly_digest",issue_type:general?"general":"digest",
           updated_at:new Date().toISOString() };
       }
       function digestSave() {
@@ -7347,6 +7355,7 @@
       function digestEdit(id) {
         const r=digestRows().find(x=>x.id===id);if(!r)return;
         digestCurrentId=r.id;digestVisuals.clear();digestResetPreview();
+        $("digestIssueType").value=r.issue_type==="general"?"general":"digest";digestModeUI();
         for(const [id,url] of Object.entries(r.visual_sources||{}))if(digestUrl(url))digestVisuals.set(id,{url});
         digestVenueChoices();if([...$("digestVenueFilter").options].some(o=>o.value===String(r.venue_id||"")))$("digestVenueFilter").value=r.venue_id||"";
         $("digestTitle").value=r.title||"";$("digestTarget").value=r.target_url||"";
@@ -7356,11 +7365,12 @@
         renderDigestSeanceChoices(new Set(r.seance_ids||[]));digestNotice("Відкрито збережений випуск.");
       }
       function renderDigests() {
+        digestModeUI();
         digestVenueChoices();
         renderDigestSeanceChoices();
         const root=$("digestSavedList");if(!root)return;
         const rows=digestRows().filter(r=>!state.currentVenue||!r.venue_id||r.venue_id===state.currentVenue);
-        root.innerHTML=rows.length?rows.map(r=>`<div class="list-item"><div class="item-title">${esc(r.title)}</div><div class="meta">${esc(r.date_from||"—")} — ${esc(r.date_to||"—")} · ${r.seance_ids?.length||0} сеансів · ${esc(r.updated_at?.slice(0,16)||"")}</div><div class="actions"><button class="btn small" data-digest-edit="${esc(r.id)}">Редагувати</button><button class="btn red small" data-digest-delete="${esc(r.id)}">Видалити</button></div></div>`).join(""):'<div class="empty">Зведених випусків ще немає.</div>';
+        root.innerHTML=rows.length?rows.map(r=>`<div class="list-item"><div class="item-title">${esc(r.title)}</div><div class="meta">${esc(r.date_from||"—")} — ${esc(r.date_to||"—")} · ${r.issue_type==="general"?"Загальний матеріал":`${r.seance_ids?.length||0} сеансів`} · ${esc(r.updated_at?.slice(0,16)||"")}</div><div class="actions"><button class="btn small" data-digest-edit="${esc(r.id)}">Редагувати</button><button class="btn red small" data-digest-delete="${esc(r.id)}">Видалити</button></div></div>`).join(""):'<div class="empty">Зведених випусків ще немає.</div>';
       }
       function digestHandoff() {
         const r=digestSave();
@@ -7390,10 +7400,11 @@
         if(f.size>2*1024*1024)throw new Error("JSON завеликий.");
         const data=JSON.parse(await f.text());
         if(data.kind!=="va_studio_weekly_digests"||data.version!==1||!Array.isArray(data.items)||data.items.length>1000)throw new Error("Непідтримуваний архів випусків.");
-        const rows=data.items.filter(r=>r&&typeof r.id==="string"&&typeof r.title==="string"&&typeof r.text==="string"&&digestUrl(r.target_url)&&Array.isArray(r.seance_ids)).map(r=>({...r,id:r.id.slice(0,100),title:r.title.slice(0,200),text:r.text.slice(0,20000),seance_ids:r.seance_ids.map(String).slice(0,150),target_url:digestUrl(r.target_url),media_url:digestUrl(r.media_url),kind:"weekly_digest"}));
+        const rows=data.items.filter(r=>r&&typeof r.id==="string"&&typeof r.title==="string"&&typeof r.text==="string"&&digestUrl(r.target_url)&&Array.isArray(r.seance_ids)).map(r=>({...r,id:r.id.slice(0,100),title:r.title.slice(0,200),text:r.text.slice(0,20000),seance_ids:r.issue_type==="general"?[]:r.seance_ids.map(String).slice(0,150),target_url:digestUrl(r.target_url),media_url:digestUrl(r.media_url),kind:"weekly_digest",issue_type:r.issue_type==="general"?"general":"digest"}));
         if(!confirm(`Відновити ${rows.length} випусків? Поточні локальні випуски будуть замінені. Перед цим експортуйте архів.`))return;
         digestSetRows(rows);digestNew();renderDigests();digestNotice("Архів випусків відновлено.");
       }
+      $("digestIssueType").addEventListener("change",()=>{digestModeUI();digestResetPreview();renderDigestSeanceChoices(new Set());});
       ["digestFrom","digestTo","digestVenueFilter"].forEach(id=>$(id).addEventListener("change",()=>{renderDigestSeanceChoices();digestResetPreview();}));
       $("digestSeanceList").addEventListener("change",()=>{renderDigestVisualSources();digestResetPreview();});
       $("digestVisualSources").addEventListener("change",e=>{
