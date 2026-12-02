@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal · Workspace Split 2 · General Share Card 1.4 · Telegram 1</title>
+<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal · Workspace Split 2 · General Share Card 1.4 · Telegram Publish 1</title>
 <style>
 :root{--bg:#071426;--panel:#102641;--p2:#091d33;--line:#294563;--text:#f7fbff;--muted:#b4c5d8;--blue:#358eff;--green:#1caa67;--yellow:#ecc14d;--red:#d96262}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
@@ -21,7 +21,7 @@ body.directory-mode #directLegacy > summary,body.directory-mode #directLegacy > 
 </head>
 <body><script>if(new URLSearchParams(location.search).get('view')==='recipients')document.body.classList.add('directory-mode');</script><main>
 <div class="top">
- <div class="title"><h1 id="workspaceTitle">📦 VA · Розповсюдження</h1><p id="workspaceSubtitle">Готова продукція → адресат → відправлення · General Share Card 1.4 · Telegram 1</p></div>
+ <div class="title"><h1 id="workspaceTitle">📦 VA · Розповсюдження</h1><p id="workspaceSubtitle">Готова продукція → адресат → відправлення · General Share Card 1.4 · Telegram Publish 1</p></div>
  <div class="flex"><a class="btn soft" href="./advertising-office.html">← Рекламний відділ</a><a class="btn soft" id="switchWorkspace" href="./facebook-groups.html?view=recipients">Рекламні канали</a><a class="btn soft" href="./advertising-office.html?view=planning">Черга / API</a><a class="btn soft" href="./marketing.html" target="_blank" rel="noopener">Marketing</a><button class="btn" id="exportBtn">⬇ Зберегти архів JSON</button><label class="btn fileinput">⬆ Відновити з JSON<input type="file" id="importFile" accept="application/json,.json" /></label></div>
 </div>
 <div class="notice" id="storageWarning">Облік підготовки — автоматично в Marketing. Фактичне відправлення та схвалення підтверджуються у відповідному каналі. Реєстр і журнал поки зберігаються у цьому браузері.</div>
@@ -34,7 +34,8 @@ body.directory-mode #directLegacy > summary,body.directory-mode #directLegacy > 
 </div>
 <div class="direct-preview" style="margin-top:15px"><div id="directMedia"></div><div style="min-width:0"><h3 id="directTitle">Оберіть матеріал</h3><div class="text-preview" id="directText"></div><div class="hint" id="directLink"></div></div></div>
 <div class="flex" style="margin-top:14px"><button class="btn" id="directAssign" disabled>3. Присвоїти індивідуальне посилання</button><button class="btn primary" id="directCopyLink" disabled>Копіювати готовий допис</button><button class="btn soft" id="directOpen" disabled>Відкрити Facebook</button></div>
-<div id="telegramMediaHint" hidden class="hint" style="margin-top:10px">Telegram: скопіюйте допис, відкрийте адресата та додайте файл до повідомлення. Потрібні права на публікацію; бот ще не підключений.</div><div id="telegramMediaActions" hidden style="margin-top:8px"><button class="btn soft" id="telegramMediaCopy">Копіювати зображення</button> <a class="btn soft hidden" id="telegramMediaFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div><div class="hint" id="directFeedback" role="status" style="margin-top:8px">Скопіюйте готовий допис із клікабельною карткою та вставте у Facebook. Публікацію підтверджуєте у Facebook.</div>
+<div id="telegramMediaHint" hidden class="hint" style="margin-top:10px">Telegram: скопіюйте допис, відкрийте адресата та додайте файл до повідомлення. Потрібні права на публікацію; бот ще не підключений.</div><div id="telegramMediaActions" hidden style="margin-top:8px"><button class="btn soft" id="telegramMediaCopy">Копіювати зображення</button> <a class="btn soft hidden" id="telegramMediaFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div><div id="tgPublishBox" class="card hidden" style="margin-top:12px"><h3>Telegram · автоматична публікація</h3><div class="hint">Доступно для власного каналу @krdramikom. Вхід обліковим записом VA. Пароль і токен не зберігаються. PNG, текст і кнопка квитків — одним повідомленням.</div><div id="tgLoginFields" class="formgrid" style="margin-top:8px"><div class="field"><label for="tgEmail">Email адміністратора VA</label><input id="tgEmail" type="email" autocomplete="username"></div><div class="field"><label for="tgPassword">Пароль VA</label><input id="tgPassword" type="password" autocomplete="current-password"></div><div class="span2"><button class="btn primary" id="tgLoginBtn" type="button">Увійти та перевірити бота</button></div></div><div class="flex" style="margin-top:8px"><button class="btn green" id="tgPublishBtn" type="button" disabled>Опублікувати в Telegram</button><button class="btn soft hidden" id="tgLogoutBtn" type="button">Вийти</button><a id="tgPostUrl" class="btn soft hidden" target="_blank" rel="noopener noreferrer">Відкрити опублікований допис</a></div><p id="tgPublishStatus" class="hint" role="status"></p></div>
+<div class="hint" id="directFeedback" role="status" style="margin-top:8px">Скопіюйте готовий допис із клікабельною карткою та вставте у Facebook. Публікацію підтверджуєте у Facebook.</div>
 <div id="generalRegisterBox" class="notice hidden"><b>Реєстрація публічної картки</b><p class="hint">Один раз для кожної нової версії PNG. Ключ не зберігається у браузері. Старі картки залишаються чинними.</p><div class="flex"><input id="generalRegisterKey" type="password" autocomplete="off" placeholder="Ключ реєстрації VA" style="padding:9px;max-width:300px"><button class="btn primary" id="generalRegisterBtn">Зареєструвати картку</button></div><span id="generalRegisterStatus" class="hint" role="status"></span></div><details style="margin-top:12px" id="directShareSettings"><summary>Налаштування карток Facebook (одноразово)</summary><div class="field" style="margin-top:8px"><label for="directShareEndpoint">HTTPS-адреса VA Share Card</label><input type="url" id="directShareEndpoint" placeholder="https://…workers.dev" autocomplete="off"><div class="flex"><button class="btn soft" id="directShareSave">Перевірити та зберегти</button><span class="hint" id="directShareStatus" role="status"></span></div></div></details>
 <details id="directManualDetails" style="margin-top:8px"><summary>Ручний спосіб (для матеріалів без публічної картки)</summary><div class="flex" style="margin-top:8px"><button class="btn soft" id="directManual" disabled>Копіювати текст + відкрити Facebook</button><button class="btn soft" id="directImage" disabled>Копіювати зображення</button><a class="btn soft hidden" id="directFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div></details>
 
@@ -722,6 +723,7 @@ function directRender(){
  $('directOpen').disabled=directBusy||!g||isBlocked(g);
  $('directManual').disabled=directBusy||!x||!g||isBlocked(g)||['pending','published'].includes(last?.status);
  $('directImage').disabled=directBusy||!x?.mediaUrl||x.kind==='mp4';
+ tgRender(x,g,c,tracked,last,telegram);
  $('directFile').classList.toggle('hidden',!x?.mediaUrl);$('directFile').href=x?.mediaUrl||'#';
  $('directEditRecipient').disabled=!g;
 }
@@ -793,6 +795,53 @@ async function directPrepare(){
  }catch(e){$('directFeedback').textContent=e.message;}finally{directBusy=false;directRender();}
 }
 async function directCopyImage(){const x=directCurrent();if(!x?.mediaUrl||x.kind==='mp4')return;try{if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Копіювання зображень не підтримується.');const r=await fetch(x.mediaUrl);if(!r.ok)throw Error('Файл недоступний.');let blob=await r.blob();if(blob.type!=='image/png') {const img=await createImageBitmap(blob);const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;canvas.getContext('2d').drawImage(img,0,0);img.close();blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}if(!blob)throw Error('Не вдалося підготувати PNG.');await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);$('directFeedback').textContent='Зображення скопійовано. Вставте його у відкритий допис. Буфер тексту замінено.';}catch(e){$('directFeedback').textContent=e.message+' Скористайтеся «Відкрити файл».';}}
+// Telegram Publish 1: existing VA owner login, fixed server endpoint, no bot token in browser.
+let tgSession=null,tgBusy=false,tgReady=false,tgMessage='',tgEpoch=0;
+const TG_PUBLISH_ENDPOINT=FIN_BASE+'/functions/v1/va-telegram-publish';
+function tgCaption(x){
+ let t=String(x?.text||'');
+ // Replace only the existing ticket URL (even if Studio inserted spaces), not other prose.
+ const raw=String(x?.targetUrl||'');
+ if(raw){const esc=ch=>ch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const re=new RegExp(Array.from(raw).map(esc).join('[ \\t]*')+'(?:[?&][^\\s]*)?','g');t=t.replace(re,'');}
+ t=t.replaceAll('{{LINK}}','').replace(/https:\/\/vash-admin\.com\/afisha[^\s]*/gi,'').replace(/^\s*(?:🎟️?|🎫|👇)?\s*(?:Квитки|Афіша та квитки|Актуальна афіша та квитки)\s*:\s*$/gmi,'').replace(/\n{3,}/g,'\n\n').trim();
+ return t;
+}
+function tgActive(){return !!tgSession&&Date.now()<tgSession.expires&&tgReady;}
+function tgEligible(x,g,tracked){return !!x&&!!g&&!isBlocked(g)&&normalizeGroupUrl(g.url)==='https://t.me/krdramikom'&&!!tracked&&String(x.mediaUrl||'').startsWith(FIN_BASE+'/storage/v1/object/public/content-studio/ready/')&&/\.png$/i.test(x.mediaUrl)&&tgCaption(x).length>0&&tgCaption(x).length<=1024;}
+function tgRender(x,g,c,tracked,last,telegram){
+ $('tgPublishBox').classList.toggle('hidden',!telegram);if(!telegram)return;
+ const own=g&&normalizeGroupUrl(g.url)==='https://t.me/krdramikom',active=tgActive();
+ $('tgLoginFields').classList.toggle('hidden',active);$('tgLogoutBtn').classList.toggle('hidden',!active);$('tgLoginBtn').disabled=tgBusy;
+ $('tgPublishBtn').disabled=tgBusy||directBusy||!active||!tgEligible(x,g,tracked)||last?.status==='published'||last?.status==='pending';
+ $('tgPostUrl').classList.toggle('hidden',!last?.url||last.status!=='published');$('tgPostUrl').href=last?.status==='published'&&last.url?last.url:'#';
+ $('tgPublishStatus').textContent=tgMessage||(last?.status==='published'?'Допис уже опубліковано.':!g?'Оберіть адресата.':!own?'Автоматична публікація лише у власний канал.':!tracked?'Спочатку присвойте індивідуальне посилання.':!tgEligible(x,g,tracked)?'Потрібен готовий PNG та підпис до 1024 символів.':!active?'Увійдіть обліковим записом VA.':'Готово до публікації.');
+ // Retain manual workflow only for other destinations; own channel uses permanent API.
+ if(own){$('directCopyLink').disabled=true;$('telegramMediaHint').hidden=true;$('telegramMediaActions').hidden=true;}
+}
+async function tgCall(action,payload={}){
+ if(!tgSession||Date.now()>=tgSession.expires)throw Error('Сесія VA завершена. Увійдіть знову.');
+ const r=await fetch(TG_PUBLISH_ENDPOINT,{method:'POST',headers:{apikey:CRO_PUBLIC_KEY,Authorization:'Bearer '+tgSession.token,'Content-Type':'application/json'},body:JSON.stringify({action,...payload}),signal:AbortSignal.timeout(60000)});
+ const data=await r.json().catch(()=>({}));if(!r.ok||data.ok!==true)throw Error(data.code||'HTTP '+r.status);return data;
+}
+async function tgLogin(){
+ if(tgBusy)return;const email=$('tgEmail').value.trim(),password=$('tgPassword').value; if(!email||!password){tgMessage='Вкажіть email і пароль VA.';directRender();return;}
+ $('tgPassword').value='';tgBusy=true;tgReady=false;tgMessage='Вхід та перевірка бота…';directRender();
+ try{const r=await fetch(FIN_BASE+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:CRO_PUBLIC_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password}),signal:AbortSignal.timeout(15000)});const d=await r.json();if(!r.ok||!d.access_token||!Number.isFinite(Number(d.expires_in)))throw Error('Не вдалося увійти у VA.');tgSession={token:d.access_token,expires:Date.now()+Number(d.expires_in)*1000-5000};const check=await tgCall('check');tgReady=check.status==='ready';if(!tgReady)throw Error('BOT_NOT_READY');tgMessage='Бот @'+check.bot+' має право публікувати в '+check.channel+'.';}
+ catch(e){tgSession=null;tgReady=false;tgMessage=e.message;}finally{tgBusy=false;directRender();}
+}
+async function tgPublish(){
+ const x=directCurrent(),g=db.groups.find(y=>y.id===directRecipient),c=directFindStored(x),tracked=c&&g?db.trackingUrls?.[c.id]?.[g.id]:'';
+ if(tgBusy||directBusy||!tgActive()||!tgEligible(x,g,tracked)||['published','pending'].includes(record(g.id,c.id)?.status))return;
+ if(!confirm('Опублікувати «'+x.title+'» у каналі '+g.name+'?'))return;
+ tgBusy=true;directBusy=true;tgMessage='Надсилаємо до Telegram…';directRender();
+ try{const d=await tgCall('publish',{channel:normalizeGroupUrl(g.url),photo:x.mediaUrl,target:tracked,caption:tgCaption(x)});const url=new URL(d.post_url);if(d.status!=='published'||url.origin!=='https://t.me'||!/^\/krdramikom\/\d+$/.test(url.pathname)||!Number.isFinite(Date.parse(d.published_at)))throw Error('Некоректна відповідь. Перевірте канал.');
+ if(record(g.id,c.id)?.status!=='published'){const entry={id:id(),groupId:g.id,campaignId:c.id,status:'published',url:url.href,note:'Telegram Bot API · message_id '+d.message_id,at:new Date().toISOString(),publishedAt:d.published_at};db.journal.push(entry);if(!save()){db.journal.pop();throw Error('Опубліковано, але локальний журнал не збережено. Повторне натискання відновить запис без дублювання.');}}
+ tgMessage='Опубліковано · '+url.href;}
+ catch(e){tgMessage=e.message==='CHECK_CHANNEL_BEFORE_RETRY'?'Результат невизначений. Перевірте канал; автоматичного повтору немає.':e.message;}
+ finally{tgBusy=false;directBusy=false;directRender();}
+}
+$('tgLoginBtn').onclick=tgLogin;$('tgPublishBtn').onclick=tgPublish;$('tgLogoutBtn').onclick=()=>{tgSession=null;tgReady=false;tgMessage='Ви вийшли.';directRender();};
+
 $('directChannel').onchange=()=>{directSelected='';directRecipient='';$('directSearch').value='';$('directGroupSearch').value='';$('directFeedback').textContent='Оберіть матеріал та адресата.';directRender();};$('telegramMediaCopy').onclick=directCopyImage;
 $('directMaterial').onchange=e=>{directSelected=e.target.value;directRender();};$('directRecipient').onchange=e=>{directRecipient=e.target.value;directRender();};$('directSearch').oninput=directRender;$('directGroupSearch').oninput=directRender;$('directRefresh').onclick=directLoad;$('directAssign').onclick=directAssignLink;$('directCopyLink').onclick=directCopyTrackedLink;$('directOpen').onclick=()=>{const g=db.groups.find(y=>y.id===directRecipient);if(g&&!isBlocked(g))window.open(g.url,'_blank','noopener,noreferrer');};$('directManual').onclick=directPrepare;$('generalRegisterBtn').onclick=registerGeneral;$('directShareSave').onclick=saveShareEndpoint;$('directShareEndpoint').value=shareOrigin;if(!shareOrigin)$('directShareSettings').open=true;$('directImage').onclick=directCopyImage;
 $('directEditRecipient').onclick=()=>{const g=db.groups.find(y=>y.id===directRecipient);if(g)groupEdit(g);};
@@ -823,7 +872,7 @@ function renderRecipientDirectory(){
  $('recipientRows').innerHTML=groups.map(g=>`<div class="directory-item"><div><div class="name">${safe(g.name)} · ${recipientChannel(g)==='telegram'?'Telegram':'Facebook'}</div><div class="group-info">${safe(g.url)}</div><span class="tag ${isBlocked(g)?'bad':'ok'}">${g.archived?'В архіві':isBlocked(g)?'Виключено':safe(POLICY[g.policy]||g.policy)}</span><span class="tag">${safe(PRIORITY[g.priority]||'')}</span></div><div class="flex">${g.archived?`<button class="btn green" data-recipient-restore="${safe(g.id)}">Відновити</button>`:`<button class="btn soft" data-recipient-edit="${safe(g.id)}">Редагувати</button><button class="btn soft" data-recipient-open="${safe(g.id)}">Відкрити</button><button class="btn red" data-recipient-archive="${safe(g.id)}">Видалити</button>`}</div></div>`).join('')||'<p class="hint">Адресатів не знайдено.</p>';
 }
 if(DIRECTORY_MODE){
- $('workspaceTitle').textContent='📣 VA · Рекламні канали';$('workspaceSubtitle').textContent='Довідник адресатів · General Share Card 1.4 · Telegram 1';$('switchWorkspace').textContent='Розповсюдження';$('switchWorkspace').href='./facebook-groups.html?view=distribution';
+ $('workspaceTitle').textContent='📣 VA · Рекламні канали';$('workspaceSubtitle').textContent='Довідник адресатів · General Share Card 1.4 · Telegram Publish 1';$('switchWorkspace').textContent='Розповсюдження';$('switchWorkspace').href='./facebook-groups.html?view=distribution';
  $('directLegacy').open=true;
  $('recipientSearch').addEventListener('input',renderRecipientDirectory);$('recipientChannel').addEventListener('change',renderRecipientDirectory);
  $('showArchivedRecipients').addEventListener('change',renderRecipientDirectory);
