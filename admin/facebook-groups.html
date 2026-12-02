@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal · Workspace Split 1</title>
+<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal · Workspace Split 1 · General Share Card 1.3</title>
 <style>
 :root{--bg:#071426;--panel:#102641;--p2:#091d33;--line:#294563;--text:#f7fbff;--muted:#b4c5d8;--blue:#358eff;--green:#1caa67;--yellow:#ecc14d;--red:#d96262}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
@@ -21,7 +21,7 @@ body.directory-mode #directLegacy > summary,body.directory-mode #directLegacy > 
 </head>
 <body><script>if(new URLSearchParams(location.search).get('view')==='recipients')document.body.classList.add('directory-mode');</script><main>
 <div class="top">
- <div class="title"><h1 id="workspaceTitle">📦 VA · Розповсюдження</h1><p id="workspaceSubtitle">Готова продукція → адресат → відправлення</p></div>
+ <div class="title"><h1 id="workspaceTitle">📦 VA · Розповсюдження</h1><p id="workspaceSubtitle">Готова продукція → адресат → відправлення · General Share Card 1.3</p></div>
  <div class="flex"><a class="btn soft" href="./advertising-office.html">← Рекламний відділ</a><a class="btn soft" id="switchWorkspace" href="./facebook-groups.html?view=recipients">Рекламні канали</a><a class="btn soft" href="./advertising-office.html?view=planning">Черга / API</a><a class="btn soft" href="./marketing.html" target="_blank" rel="noopener">Marketing</a><button class="btn" id="exportBtn">⬇ Зберегти архів JSON</button><label class="btn fileinput">⬆ Відновити з JSON<input type="file" id="importFile" accept="application/json,.json" /></label></div>
 </div>
 <div class="notice" id="storageWarning">Облік підготовки — автоматично в Marketing. Фактичне відправлення та схвалення підтверджуються у Facebook. Реєстр і журнал поки зберігаються у цьому браузері.</div>
@@ -636,15 +636,19 @@ const SHARE_CONFIG_KEY='va_share_card_origin_v1';
 const SHARE_ID=/^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9]{1,18})$/i;
 let shareOrigin='';try{shareOrigin=localStorage.getItem(SHARE_CONFIG_KEY)||'';}catch{}
 const shareChecks=new Map();
+// Registered public general issues; preserve the original local material ID and tracking.
+const SHARE_GENERAL = new Map([["local-digest:weekly-mx5zluq1-qb2uaxj", {"id": "weekly-mx5zluq1-qb2uaxj", "title": "Академія руху — квитки онлайн", "mediaUrl": "https://fhusjlkneckbvnrdhbil.supabase.co/storage/v1/object/public/content-studio/ready/digests/1796207559193-reklama-va.png", "targetUrl": "https://vash-admin.com/afisha"}]]);
 function shareEndpoint(raw){const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/'||u.port)throw Error('Вкажіть лише кореневу HTTPS-адресу Worker.');return u.origin;}
 function directSharePlan(x,c,tracked){
  if(!x)return {error:'Оберіть готовий матеріал.'};
  if(!shareOrigin)return {error:'Спочатку одноразово підключіть VA Share Card.'};
  let material=x.choice.startsWith('warehouse:')?x:directWarehouse.find(y=>directEqual(y,x));
- if(!material||!SHARE_ID.test(material.sourceId)||material.kind!=='png')return {error:'Публічна картка доступна для готових PNG із серверного складу Studio. Для локальних випусків, відео або архівів без оригіналу використайте ручний спосіб.'};
+ const general=material&&SHARE_GENERAL.get(material.sourceId);
+ if(!material||material.kind!=='png'||(!SHARE_ID.test(material.sourceId)&&!general))return {error:'Публічна картка доступна для PNG із серверного складу Studio або зареєстрованих загальних випусків. Інші матеріали — ручний спосіб.'};
+ if(general&&(material.title!==general.title||material.mediaUrl!==general.mediaUrl||material.targetUrl!==general.targetUrl||material.seanceId))return {error:'Загальний випуск змінено. Потрібно оновити його публічну картку.'};
  if(material.targetUrl){let target;try{target=new URL(material.targetUrl);}catch{return {error:'Некоректна ціль матеріалу.'};}if(target.origin!=='https://vash-admin.com')return {error:'Картка V1 підтримує цільові посилання лише на сайт VA.'};}
  try{
-  const u=new URL('/m/'+material.sourceId,shareEndpoint(shareOrigin));
+  const u=new URL('/m/'+(general?general.id:material.sourceId),shareEndpoint(shareOrigin));
   if(tracked){const t=new URL(tracked),c=t.searchParams.get('utm_campaign'),d=t.searchParams.get('utm_content'),p=t.searchParams.get('va_parent_campaign');if(!/^VAC-CH-[a-f0-9]{32}$/i.test(c||'')||!/^DST-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(d||'')||p&&!/^VAC-(?!CH-)[A-Za-z0-9_-]{1,150}$/.test(p))throw Error('Некоректні збережені мітки.');for(const [k,v] of Object.entries({utm_source:'facebook',utm_medium:'outreach',utm_campaign:c,utm_content:d,...(p?{va_parent_campaign:p}:{})}))u.searchParams.set(k,v);}
   return {url:u.href};
  }catch(e){return {error:e.message};}
