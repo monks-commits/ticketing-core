@@ -5205,7 +5205,7 @@ async function loadPaidAcquisitionReport(){
   if(PAID_ACQ_BUSY) return;
   PAID_ACQ_BUSY=true;PAID_ACQ_ERROR="";renderPaidAcquisitionSection();
   try{
-    const {data,error}=await sb.rpc("cro_report_v1",{p_seance_id:paidAcqResolvedSeanceId(),p_from:paidAcqPeriodFromIso(),p_to:null});
+    const {data,error}=await sb.rpc("va_academy_cro_real_report_v1",{p_seance_id:paidAcqResolvedSeanceId(),p_from:paidAcqPeriodFromIso(),p_to:null});
     if(error) throw error;
     PAID_ACQ_REPORT=data||{};PAID_ACQ_REPORT_KEY=paidAcqParamsKey();
   }catch(e){
@@ -5236,7 +5236,7 @@ function renderPaidAcquisitionSection(){
   panel.innerHTML=`<div class="section-caption"><div><div class="eyebrow">PAID ACQUISITION V1</div><h2>💰 Куди варто платити за рекламу</h2><div class="muted">Не кліки заради кліків. VA зводить <b>витрати → campaign_id → CRO → фактичний Paid → покупців / квитки / виручку</b> і рахує CPA, CPT та прямий ROAS.</div></div></div>
   <div class="paid-rule"><b>Правило чистої економіки:</b> один paid campaign_id = один платний канал. Якщо Facebook Ads і Telegram Ads мають окремі бюджети — це дві окремі кампанії. Джерело тут береться з поля «Канал» кампанії; факт продажу доводиться campaign_id.</div>
   ${paidAcqControlsHtml()}
-  ${PAID_ACQ_ERROR?`<div class="notice bad"><b>Paid Acquisition недоступний.</b> ${esc(PAID_ACQ_ERROR)}<div class="micro" style="margin-top:8px">Модуль використовує вже встановлений <b>cro_report_v1</b>; нового SQL для Paid Acquisition V1 немає.</div></div>`:""}
+  ${PAID_ACQ_ERROR?`<div class="notice bad"><b>Paid Acquisition недоступний.</b> ${esc(PAID_ACQ_ERROR)}<div class="micro" style="margin-top:8px">Модуль використовує захищений <b>va_academy_cro_real_report_v1</b>.</div></div>`:""}
   ${PAID_ACQ_BUSY?'<div class="notice">Зводимо витрати, CRO та Paid…</div>':""}
   ${PAID_ACQ_REPORT?`<div class="paid-kpis"><div class="paid-kpi"><span>Витрати</span><b>${paidAcqMoney(t.spend)}</b><div class="micro">лише кампанії з бюджетом</div></div><div class="paid-kpi"><span>Покупці</span><b>${t.buyers}</b><div class="micro">унікальні у paid кампаніях</div></div><div class="paid-kpi"><span>Квитки</span><b>${t.tickets}</b><div class="micro">пряма атрибуція</div></div><div class="paid-kpi"><span>Пряма виручка</span><b>${paidAcqMoney(t.revenue)}</b><div class="micro">orders.status = paid</div></div><div class="paid-kpi"><span>CPA</span><b>${t.cpa==null?"—":paidAcqMoney(t.cpa)}</b><div class="micro">витрати / покупці</div></div><div class="paid-kpi"><span>ROAS</span><b>${t.roas==null?"—":t.roas.toFixed(2)+"×"}</b><div class="micro">виручка / витрати</div></div></div>
   <div class="paid-insight"><b>Що каже VA:</b> ${esc(paidAcqInsight())}</div>
@@ -7960,7 +7960,7 @@ function vaPlacementReportHtml(){
   const money=n=>Number(n).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2});
   return `<div class="box" style="margin:14px 0"><h3>Результати за рекламними адресатами</h3>
   <div class="muted">Facebook / Telegram · вибраний період і сеанс. Загальні матеріали включено: показники залу та продажів стосуються вибраного сеансу або всіх сеансів. Один рядок на VAC-CH. Підготовлено не означає опубліковано.</div>
-  <div class="micro" style="margin-top:8px">${VA_PLACEMENT_DETAIL?"Афіша — вхід за індивідуальним посиланням (один на вкладку / матеріал). Загальна афіша врахована незалежно від вибраного сеансу. Зал / місце / замовлення / Checkout — шляхи без позначених контрольних сеансів. Контроль — окремо; нові перевірки з реального допису треба позначити за сеансом CRO. Історичні входи на афішу до встановлення лічильника не відновлюються.":"Новий звіт недоступний. Афіша та контроль — невідомо; старі показники CRO включають контрольні переходи."} Оплачені замовлення, квитки та сума — за захищеними даними замовлень зі статусом paid (за датою створення); не банківська звірка.</div>
+  <div class="micro" style="margin-top:8px">${VA_PLACEMENT_DETAIL?"Афіша — вхід за індивідуальним посиланням (один на вкладку / матеріал). Загальна афіша врахована незалежно від вибраного сеансу. Зал / місце / замовлення / Checkout — шляхи без позначених контрольних сеансів. Контроль — окремо; зареєстровані контрольні браузери враховуються автоматично. Історичні входи на афішу до встановлення лічильника не відновлюються.":"Новий звіт недоступний. Афіша та контроль — невідомо; основний звіт CRO виключає позначені контрольні переходи."} Оплачені замовлення, квитки та сума — за захищеними даними замовлень зі статусом paid (за датою створення); не банківська звірка.</div>
   ${VA_PLACEMENT_DETAIL_ERROR?`<div class="notice bad">Новий звіт недоступний: ${esc(VA_PLACEMENT_DETAIL_ERROR)}</div>`:''}
   ${VA_PLACEMENT_FINANCE_ERROR?`<div class="notice bad">Фінансові дані недоступні: ${esc(VA_PLACEMENT_FINANCE_ERROR)}</div>`:''}
   <div style="overflow:auto;margin-top:10px"><table><thead><tr><th>Адресат / матеріал</th><th>Стан</th><th>Афіша</th><th>Зал</th><th>Місце</th><th>Замовлення (крок)</th><th>Checkout</th><th>Контроль (афіша / зал)</th><th>Оплачені замовлення</th><th>Квитки</th><th>Сума, грн</th></tr></thead><tbody>
@@ -8182,7 +8182,7 @@ async function loadCROReport(){
       p_to:null
     };
 
-    const {data,error}=await sb.rpc("cro_report_v1",params);
+    const {data,error}=await sb.rpc("va_academy_cro_real_report_v1",params);
     if(error) throw error;
 
     try{
@@ -8244,7 +8244,7 @@ function renderCROSection(){
 
     ${CRO_REPORT ? `
       <div class="cro-meta-grid">
-        <div class="cro-mini"><span>Шляхів у вибірці</span><b>${Number(CRO_REPORT.journeys||0).toLocaleString("uk-UA")}</b></div>
+        <div class="cro-mini"><span>Шляхів без контролю VA</span><b>${Number(CRO_REPORT.journeys||0).toLocaleString("uk-UA")}</b></div>
         <div class="cro-mini"><span>Подій CRO</span><b>${Number(CRO_REPORT.event_rows||0).toLocaleString("uk-UA")}</b></div>
         <div class="cro-mini"><span>Hall → Paid</span><b>${croPct(paid,hall)}%</b></div>
         <div class="cro-mini"><span>Source → Paid</span><b>${croPct(paid,source)}%</b></div>
