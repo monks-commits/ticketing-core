@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Дякуємо за оплату</title> 
+  <title>Дякуємо за оплату</title>
 
   <style>
     :root{
@@ -560,7 +560,9 @@ function academyProofCandidates(orderId) {
 }
 
 async function safeSeanceVenue(seanceId) {
-  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,159}$/.test(String(seanceId || ''))) return '';
+  const id = String(seanceId || '');
+  const legacyDemoIds = new Set(['ac/dc-2026-25-11-19-00','za 2 zaytsy-2026-05-11-18-00']);
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,159}$/.test(id) && !legacyDemoIds.has(id)) return '';
   try {
     const response = await fetchJson(
       `${SUPABASE_URL}/rest/v1/seances?id=eq.${encodeURIComponent(seanceId)}` +
@@ -592,6 +594,41 @@ async function authenticatedAcademyOrder(orderId, proofs) {
     } catch (_) {unavailable = true;}
   }
   return {result:null,unavailable};
+}
+
+// VA_DEMO_PROTECTED_ORDER_STATUS_V1 — separate from the Academy service.
+async function authenticatedDemoOrder(orderId, proofs) {
+  const url = `${SUPABASE_URL}/functions/v1/va-demo-order-status-v1`;
+  for (const {token} of proofs) {
+    try {
+      const r = await fetch(url, {
+        method:'POST',
+        headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY},
+        body:JSON.stringify({order_id:orderId,hold_token:token}),
+        cache:'no-store'
+      });
+      if (!r.ok) continue;
+      const result = await r.json().catch(() => null);
+      if (result?.ok && result.venue_id==='demo-fullcycle' &&
+          result.order_id===orderId && result.seance_id) return result;
+    } catch (_) { /* No fallback to public order data for identified Demo. */ }
+  }
+  return null;
+}
+
+function showDemoUnconfirmed(text) {
+  // Returning from the payment provider alone does not prove payment.
+  const set = (selector, value) => {
+    const el = document.querySelector(selector);
+    if (el) el.textContent = value;
+  };
+  set('.eyebrow','Ваш Адмін • Статус замовлення / Vash Admin • Order status / Ваш Админ • Статус заказа');
+  set('.hero-title','Дякуємо за замовлення! / Thank you for your order! / Спасибо за заказ!');
+  set('.hero-subtitle','Квитки надсилаються після підтвердження оплати. / Tickets are sent after payment confirmation. / Билеты отправляются после подтверждения оплаты.');
+  set('.success-title','Оплату не підтверджено в цій вкладці / Payment not confirmed in this tab / Оплата не подтверждена в этой вкладке');
+  set('.success-text','Перевірте статус замовлення. / Check your order status. / Проверьте статус заказа.');
+  set('.success-icon','…');
+  msgEl.textContent=text;
 }
 
 function showAcademyProcessing() {
@@ -652,6 +689,34 @@ async function loadPaidOrder() {
     showAcademyProcessing();
     debugEl.textContent='Academy proof not present in this browser session';
     msgEl.textContent='Підтвердити оплату в цій вкладці не вдалося. Квитки надсилаються на email після підтвердження платежу.';
+    return;
+  }
+
+  // Use the same native checkout proof already bound by liqpay-init.
+  // Academy has completed its original branch above; Demo never reads orders.
+  const demoByHint = mappedVenue==='demo-fullcycle' ||
+    hintVenue==='demo-fullcycle' || claimedVenue==='demo-fullcycle';
+  const demoOrder = proofs.length ? await authenticatedDemoOrder(orderIdFromQs,proofs) : null;
+  if (demoOrder || demoByHint) {
+    const seanceId = String(demoOrder?.seance_id ||
+      (mappedVenue==='demo-fullcycle' ? mappedSeance : '') ||
+      (hintVenue==='demo-fullcycle' ? claimedSeance : '') || '').trim();
+    returnLinkEl.href = getReturnHrefByVenue('demo-fullcycle',seanceId);
+    VA_DEMO_I18N = true;
+    vaDemoApplyLabels();
+    debugEl.textContent = demoOrder
+      ? 'Protected Demo order summary; venue=demo-fullcycle'
+      : 'Demo proof unavailable in this browser session; order not verified';
+    if (!demoOrder) {
+      showDemoUnconfirmed('Перевірка замовлення недоступна. / Order verification unavailable. / Проверка заказа недоступна.');
+      return;
+    }
+    orderEl.textContent=String(demoOrder.order_id);
+    amountEl.textContent=`${Number(demoOrder.amount || 0).toFixed(2)} ${String(demoOrder.currency || 'UAH')}`;
+    if (String(demoOrder.status || '') !== 'paid') {
+      showDemoUnconfirmed('Оплата ще не підтверджена. Оновіть сторінку. / Payment not confirmed yet. Refresh this page. / Оплата ещё не подтверждена. Обновите страницу.');
+    }
+    debugEl.textContent += `\nreturn href: ${returnLinkEl.href}`;
     return;
   }
 
