@@ -690,10 +690,15 @@ async function loadPaidOrder() {
   vaDemoApplyLabels();
   const seanceId=String(o.seance_id || '').trim();
   let returnHref='';
-  if (seanceId) {
-    try {returnHref=sessionStorage.getItem(`va_return_url:${seanceId}`) || '';} catch (_) {}
+  // Demo 1: use the confirmed order venue, not a cached public storefront URL.
+  if (actualVenue==='demo-fullcycle') {
+    returnHref=getReturnHrefByVenue(actualVenue,seanceId);
+  } else {
+    if (seanceId) {
+      try {returnHref=sessionStorage.getItem(`va_return_url:${seanceId}`) || '';} catch (_) {}
+    }
+    if (!returnHref) returnHref=getReturnHrefByVenue(venueId,seanceId);
   }
-  if (!returnHref) returnHref=getReturnHrefByVenue(venueId,seanceId);
   returnLinkEl.href=returnHref;
   debugEl.textContent += `\nresolved venue_id: ${actualVenue || venueId || '(empty)'}`;
   debugEl.textContent += `\nresolved seance_id: ${seanceId || '(empty)'}`;
