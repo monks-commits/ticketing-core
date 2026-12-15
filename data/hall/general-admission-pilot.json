@@ -1,0 +1,60 @@
+{
+  "title": "Вхідний квиток — тест VA",
+  "name": "Вхідний квиток — тест VA",
+  "admission_mode": "general_admission",
+  "width": 640,
+  "height": 240,
+  "seats": [
+    {
+      "id": "ga-pilot-1",
+      "key": "GA1-M1",
+      "prefix": "GA",
+      "zone": "Вхідний квиток",
+      "row": 1,
+      "seat": 1,
+      "x": 120,
+      "y": 125
+    },
+    {
+      "id": "ga-pilot-2",
+      "key": "GA1-M2",
+      "prefix": "GA",
+      "zone": "Вхідний квиток",
+      "row": 1,
+      "seat": 2,
+      "x": 220,
+      "y": 125
+    },
+    {
+      "id": "ga-pilot-3",
+      "key": "GA1-M3",
+      "prefix": "GA",
+      "zone": "Вхідний квиток",
+      "row": 1,
+      "seat": 3,
+      "x": 320,
+      "y": 125
+    },
+    {
+      "id": "ga-pilot-4",
+      "key": "GA1-M4",
+      "prefix": "GA",
+      "zone": "Вхідний квиток",
+      "row": 1,
+      "seat": 4,
+      "x": 420,
+      "y": 125
+    },
+    {
+      "id": "ga-pilot-5",
+      "key": "GA1-M5",
+      "prefix": "GA",
+      "zone": "Вхідний квиток",
+      "row": 1,
+      "seat": 5,
+      "x": 520,
+      "y": 125
+    }
+  ],
+  "decor": []
+}
