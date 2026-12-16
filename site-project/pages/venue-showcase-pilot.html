@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="uk"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Афіша — Ваш Адмін</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#edf2fa;background:#0e1b28;font-size:15px}
+*{box-sizing:border-box}body{margin:0}main{max-width:1180px;margin:auto;padding:26px 20px 60px}.brand{font-size:.82rem;font-weight:800;letter-spacing:.12em;color:#c2d2e6;margin-bottom:20px}.hero{border-radius:19px;padding:28px 30px;border:1px solid #32465e;background:linear-gradient(125deg,#13273d,#193958);margin-bottom:29px}.hero h1{font-size:clamp(24px,4vw,36px);margin:8px 0;line-height:1.15}.hero p{color:#bbcade;margin:8px 0}.notice{padding:14px;border-radius:10px;color:#d6e3f2;background:#35435c;margin:0 0 20px}.heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:15px}.heading h2{font-size:1.4rem;margin:0}.muted{color:#b2c2d5;font-size:.88rem}button,a{font:inherit}button{background:#dbe8ff;color:#19375d;padding:11px 15px;border:0;border-radius:10px;font-weight:650;cursor:pointer}button:disabled{cursor:default}button:focus-visible{outline:3px solid #6caaff;outline-offset:2px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:19px;align-items:start}.card{background:#14283c;border:1px solid #33475e;border-radius:14px;overflow:hidden}.card:target{outline:3px solid #7da9ff;scroll-margin-top:15px}.image{width:100%;aspect-ratio:3/4;display:block;object-fit:contain;background:#0b1723}.empty{display:grid;place-items:center;color:#70869c;aspect-ratio:3/4;background:#0b1723}.body{padding:17px}.body h3{font-size:1.23rem;line-height:1.3;margin:7px 0 14px;overflow-wrap:anywhere}.meta{color:#c2d3e7;font-size:.89rem;line-height:1.6}.mode{color:#93c5fd;font-weight:700;margin:12px 0}.status{padding:10px 12px;border:1px solid #3b506a;border-radius:8px;color:#d2dfed;font-size:.86rem;margin-top:14px}.description{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem;color:#d6e0ec;line-height:1.6}.description[hidden]{display:none}.infoButton{margin-top:11px;width:100%;background:#2a4059;color:#eff5ff}.message{padding:26px;background:#14283c;border-radius:12px;color:#d6e0ec}
+@media(max-width:600px){main{padding:18px 13px 40px}.hero{padding:22px}.grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+</style></head><body><main>
+<div class="brand">ВАШ АДМІН</div>
+<header class="hero"><p>Афіша майданчика</p><h1 id="venue">VA — тестовий майданчик</h1><p id="address" hidden></p></header>
+<div class="notice">Тестова афіша. Продаж квитків та онлайн-реєстрація не відкриті.</div>
+<div class="heading"><h2>Події</h2><button type="button" id="reload">Оновити</button></div>
+<p id="message" class="message" role="status">Завантаження афіші…</p>
+<section id="cards" class="grid" aria-label="Події"></section>
+</main><script>
+'use strict';
+const SB='https://fhusjlkneckbvnrdhbil.supabase.co';
+const KEY='sb_publishable_nCCfptJOb8Lzy1uAwGBJzA_OJtDneTS';
+const API=SB+'/functions/v1/venue-ga-showcase';
+const $=id=>document.getElementById(id);
+const text=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=String(value??'');if(cls)el.className=cls;return el;};
+const formats={information:'Вільний вхід без реєстрації',free_registration:'Безкоштовне запрошення',paid_entry:'Вхідний квиток'};
+function render(e){
+  const article=document.createElement('article');article.className='card';article.id=e.id;
+  const placeholder=text('div','Афіша','empty');
+  const safe=typeof e.poster_url==='string'&&e.poster_url.startsWith(SB+'/storage/v1/object/public/posters/ga-cabinet/va-city-cabinet-pilot/'+e.id+'/');
+  if(safe){const img=document.createElement('img');img.className='image';img.alt='Афіша '+e.name;img.loading='lazy';img.addEventListener('error',()=>img.replaceWith(placeholder),{once:true});img.src=e.poster_url;article.append(img);}else article.append(placeholder);
+  const body=document.createElement('div');body.className='body';body.append(text('div',e.event_type,'muted'),text('h3',e.name));
+  const dt=String(e.date||'').split('-');body.append(text('div',(dt.length===3?dt.reverse().join('.'):e.date)+' • '+e.time,'meta'));body.append(text('div',formats[e.access_mode]||'','mode'));
+  if(e.access_mode==='paid_entry'&&Number(e.price)>0)body.append(text('div',Number(e.price).toLocaleString('uk-UA')+' грн','mode'));
+  if(e.description){const details=text('p',e.description,'description');details.hidden=true;const b=text('button','Про подію','infoButton');b.type='button';b.setAttribute('aria-expanded','false');b.onclick=()=>{details.hidden=!details.hidden;b.textContent=details.hidden?'Про подію':'Згорнути опис';b.setAttribute('aria-expanded',String(!details.hidden));};body.append(b,details);}
+  body.append(text('div',e.access_mode==='paid_entry'?'Продаж ще не відкрито':e.access_mode==='free_registration'?'Реєстрацію ще не відкрито':'Реєстрація не передбачена','status'));
+  article.append(body);return article;
+}
+async function load(){
+  $('reload').disabled=true;$('message').hidden=false;$('message').textContent='Завантаження афіші…';$('cards').replaceChildren();
+  try{const response=await fetch(API,{headers:{apikey:KEY},cache:'no-store'});const data=await response.json();if(!response.ok||!data.ok||!Array.isArray(data.events))throw Error();
+    $('venue').textContent=data.venue.name;$('address').textContent=data.venue.address||'';$('address').hidden=!data.venue.address;
+    data.events.forEach(e=>$('cards').append(render(e)));$('message').hidden=data.events.length>0;if(!data.events.length)$('message').textContent='Наразі немає опублікованих подій.';
+    if(location.hash){try{const target=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(target)target.scrollIntoView({block:'start'});}catch{}}
+  }catch{$('message').textContent='Не вдалося завантажити афішу. Спробуйте оновити сторінку.';}
+  finally{$('reload').disabled=false;}
+}
+$('reload').onclick=load;load();
+</script></body></html>
