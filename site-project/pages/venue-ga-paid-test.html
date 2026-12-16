@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Тестова покупка — Ваш Адмін</title>
+<style>
+:root{font:15px system-ui,-apple-system,"Segoe UI",sans-serif;color:#142139;background:#edf1f7}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}main{max-width:860px;margin:auto;padding:24px 16px 48px}header{background:linear-gradient(120deg,#142641,#1c3779);border-radius:16px;padding:24px;color:white;margin:15px 0 20px}h1{font-size:clamp(23px,4vw,30px);margin:8px 0}h2{font-size:20px;margin:0 0 14px}p{line-height:1.5}.muted{font-size:.9rem;color:#637285}.brand{font-size:.78rem;letter-spacing:.08em;color:#d3dff4;font-weight:700}.alert{background:#fff2d8;border:1px solid #e5c681;padding:13px;border-radius:10px;color:#744b09;margin:12px 0}.note{padding:13px;margin:12px 0;border-radius:10px;background:#e8f0ff;color:#264572}.error{background:#ffebe8;color:#92261e}.success{background:#e5f6eb;color:#146034}.panel{background:white;border:1px solid #dce3ed;border-radius:15px;padding:22px;box-shadow:0 5px 22px #17294a0a}.hero{display:grid;grid-template-columns:120px 1fr;gap:20px;align-items:center}.poster{width:120px;aspect-ratio:3/4;object-fit:contain;border-radius:8px;background:#e7edf4}.details{line-height:1.5;color:#4b6380}.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:block;font-size:.86rem;font-weight:650;margin:12px 0 6px}input,button{font:inherit}input:not([type=checkbox]){width:100%;padding:12px;border:1px solid #d3ddeb;border-radius:8px;color:#142139}button,a.back{background:#215bd5;color:white;padding:12px 18px;border:0;border-radius:9px;cursor:pointer;font-weight:650;text-decoration:none;display:inline-block}button.secondary,a.back{background:#e6edf8;color:#224570}button:disabled{opacity:.48;cursor:not-allowed}.total{background:#edf4ff;border:1px solid #d0e1ff;border-radius:10px;padding:14px;margin:18px 0}.sum{font-size:1.6rem;font-weight:800;color:#215bd5}.confirm{display:flex;gap:10px;align-items:flex-start;font-weight:500;line-height:1.5}.confirm input{margin-top:4px;flex:none}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+@media(max-width:560px){.row{grid-template-columns:1fr}.hero{grid-template-columns:90px 1fr}.poster{width:90px}.panel{padding:16px}}
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.0"></script></head>
+<body><main><a class="back" href="./venue-cabinet-pilot.html">← До кабінету</a>
+<header><div class="brand">ВАШ АДМІН • ЗАКРИТИЙ ТЕСТ</div><h1 id="eventName">Тестова покупка</h1><p id="eventDate"></p></header>
+<div class="alert">Це закритий тест для адміністратора майданчика. LiqPay використовує чинний платіжний контур Ваш Адмін; оплата справжня. Для відвідувачів продаж не відкрито.</div>
+<div id="notice" class="note" role="status">Перевірка доступу…</div>
+<section id="orderPanel" class="panel" hidden>
+<div class="hero"><img class="poster" id="poster" alt="Афіша" hidden><div><h2>Вхідний квиток</h2><div class="details">Вільна розсадка • <span id="price"></span> грн</div><p class="muted">Доступно у квоті VA: <b id="available"></b></p></div></div>
+<form id="orderForm"><label for="qty">Кількість квитків</label><input id="qty" type="number" min="1" max="12" step="1" value="1" required>
+<div class="row"><div><label for="name">Ім'я</label><input id="name" maxlength="120" minlength="2" autocomplete="name" required></div><div><label for="email">Email для PDF-квитків</label><input id="email" type="email" maxlength="254" autocomplete="email" required></div></div>
+<div class="total">До сплати<div class="sum" id="sum">—</div><div class="muted">Місця резервуються на сервері перед переходом до LiqPay.</div></div>
+<label class="confirm"><input type="checkbox" id="confirm" required>Я розумію, що це реальна оплата, та погоджуюся перейти до LiqPay.</label>
+<div class="actions"><button id="pay" type="submit">Перейти до оплати</button></div></form></section>
+<section id="result" class="panel" hidden><h2>Стан замовлення</h2><p id="orderNumber"></p><div id="orderState" class="note" role="status"></div><p class="muted">Електронний квиток буде надіслано лише після підтвердженої оплати та випуску.</p><button type="button" class="secondary" id="check">Оновити стан</button></section>
+</main>
+<script>
+'use strict';
+const SB='https://fhusjlkneckbvnrdhbil.supabase.co',KEY='sb_publishable_nCCfptJOb8Lzy1uAwGBJzA_OJtDneTS';
+const API=SB+'/functions/v1/venue-ga-paid-test',params=new URLSearchParams(location.search),seance=params.get('seance')||'';
+const $=id=>document.getElementById(id);
+const storageKey='va:ga:city:paid-test:'+seance;
+let db,quote,pending,busy=false;
+const messages={login_required:'Увійдіть через кабінет майданчика.',venue_access_denied:'Немає доступу до закритого тесту.',event_not_available:'Подія не опублікована, вже почалася або не має платних вхідних квитків.',quota_exhausted:'Недостатньо вільних квитків. Оновіть сторінку.',online_sales_disabled:'Онлайн-продажі тимчасово вимкнено.',payment_unavailable:'Платіжний сервіс не налаштовано.',invalid_buyer:'Перевірте ім’я та email.',hold_expired_or_conflict:'Резерв уже не діє. Не сплачуйте старе замовлення.',order_unavailable:'Замовлення не знайдено.',order_not_payable:'Замовлення вже не доступне для оплати.',request_conflict:'Параметри замовлення не збігаються з початковим запитом.',service_unavailable:'Сервіс тимчасово недоступний.'};
+function notice(m='',kind=''){const el=$('notice');el.textContent=m;el.className='note '+kind;el.hidden=!m;}
+const money=n=>Number(n).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2})+' грн';
+function showSum(){if(quote)$('sum').textContent=money(Number($('qty').value||0)*quote.price);}
+async function api(action,extra={}){
+ const {data,error}=await db.auth.getSession();if(error||!data?.session?.access_token)throw Error('login_required');
+ const resp=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action,seance_id:seance,...extra})});
+ const out=await resp.json().catch(()=>({ok:false,code:'service_unavailable'}));if(!resp.ok||!out.ok){const e=Error(out.code||'service_unavailable');e.definitive=['venue_access_denied','event_not_available','quota_exhausted','invalid_buyer','invalid_request','online_sales_disabled','payment_unavailable','login_required','quota_configuration_invalid'].includes(e.message);throw e;}return out;
+}
+function submitLiqPay(data,signature){const f=document.createElement('form');f.method='POST';f.action='https://www.liqpay.ua/api/3/checkout';for(const [k,v] of Object.entries({data,signature})){const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.append(i);}document.body.append(f);f.submit();}
+async function result(){
+ $('check').disabled=true;$('result').hidden=false;
+ try{const r=await api('result',{request_id:pending.request_id,proof:pending.proof});
+   $('orderNumber').textContent=r.order_id;
+   const state=$('orderState');state.className='note';
+   if(r.status==='paid'){state.textContent='Оплату підтверджено. Квитки випущено.';state.classList.add('success');}
+   else if(r.status==='payment_review'){state.textContent='Платіж потребує перевірки адміністратора. Не сплачуйте повторно.';state.classList.add('error');}
+   else state.textContent='Підтвердження оплати ще немає. Не створюйте повторне замовлення.';
+   $('orderPanel').hidden=true;notice('');
+ }catch(e){$('orderState').textContent=messages[e.message]||messages.service_unavailable;}
+ finally{$('check').disabled=false;}
+}
+async function start(){
+ if(!/^ga-city-[0-9a-f-]{36}$/.test(seance)||!window.supabase){notice('Некоректне посилання або модуль входу не завантажився.','error');return;}
+ db=window.supabase.createClient(SB,KEY,{auth:{persistSession:true,storage:sessionStorage,autoRefreshToken:true,detectSessionInUrl:false}});
+ const {data}=await db.auth.getSession();if(!data?.session){notice(messages.login_required,'error');return;}
+ try{pending=JSON.parse(sessionStorage.getItem(storageKey)||'null');}catch{pending=null;}
+ if(pending){await result();return;}
+ try{quote=await api('quote');$('eventName').textContent=quote.name;$('eventDate').textContent=quote.date+' • '+quote.time;
+   $('price').textContent=Number(quote.price).toLocaleString('uk-UA');$('available').textContent=quote.available;
+   const url=quote.poster_url;if(typeof url==='string'&&url.startsWith(SB+'/storage/v1/object/public/posters/ga-cabinet/va-city-cabinet-pilot/'+seance+'/')){$('poster').src=url;$('poster').hidden=false;}
+   $('email').value=data.session.user.email||'';$('qty').max=String(Math.min(12,quote.available));showSum();$('orderPanel').hidden=false;$('pay').disabled=quote.available<1;notice(quote.available<1?'Вільних квитків наразі немає.':'');
+ }catch(e){notice(messages[e.message]||messages.service_unavailable,'error');}
+}
+$('qty').oninput=showSum;
+$('check').onclick=()=>{if(pending)result();};
+$('orderForm').onsubmit=async e=>{
+ e.preventDefault();if(busy||!quote||!$('confirm').checked)return;
+ const qty=Number($('qty').value);if(!Number.isInteger(qty)||qty<1||qty>Math.min(12,quote.available))return;
+ busy=true;$('pay').disabled=true;
+ // Persist only order identity / secure proof, not buyer contact details.
+ if(!pending){pending={request_id:crypto.randomUUID(),proof:Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join(''),quantity:qty};sessionStorage.setItem(storageKey,JSON.stringify(pending));}
+ if(qty!==pending.quantity){notice('Кількість квитків має відповідати першій спробі замовлення.','error');busy=false;$('pay').disabled=false;return;}
+ notice('Резервуємо квитки й готуємо платіж…');
+ try{const out=await api('prepare',{...pending,buyer_name:$('name').value,buyer_email:$('email').value,confirm_real_payment:true});
+   notice('Квитки зарезервовано. Перехід до платіжної сторінки.');submitLiqPay(out.data,out.signature);
+ }catch(err){if(err.definitive){sessionStorage.removeItem(storageKey);pending=null;}notice(messages[err.message]||messages.service_unavailable,'error');busy=false;$('pay').disabled=false;}
+};
+start().catch(()=>notice(messages.service_unavailable,'error'));
+</script></body></html>

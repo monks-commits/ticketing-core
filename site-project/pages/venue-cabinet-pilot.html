@@ -55,12 +55,12 @@ label{display:block;font-size:.87rem;font-weight:650;color:#293e5c;margin:0 0 6p
 </form>
 <div id="publishPanel" class="publishing" hidden>
 <h3>Публічна вітрина</h3><p class="small muted" id="publishHelp"></p>
-<div class="actions"><button id="publish" type="button">Опублікувати на вітрині</button><button id="unpublish" type="button" class="secondary" hidden>Зняти з вітрини</button><a class="showcase-link" id="viewEvent" href="./venue-showcase-pilot.html" target="_blank" rel="noopener" hidden>Переглянути подію ↗</a></div>
+<div class="actions"><button id="publish" type="button">Опублікувати на вітрині</button><button id="unpublish" type="button" class="secondary" hidden>Зняти з вітрини</button><a class="showcase-link" id="viewEvent" href="./venue-showcase-pilot.html" target="_blank" rel="noopener" hidden>Переглянути подію ↗</a><a class="showcase-link" id="paidTest" href="./venue-ga-paid-test.html" hidden>Закритий тест оплати →</a></div>
 <p id="publishNote" class="note" role="status" hidden></p></div>
-<p class="small muted">Тестова вітрина: продаж квитків і реєстрацію ще не відкрито.</p>
+<p class="small muted">Публічний продаж та реєстрацію не відкрито. Платна покупка доступна лише адміністратору в закритому тесті.</p>
 </div>
 </section>
-<section id="tab-accounting" class="panel" hidden><h2>Облік подій</h2><p class="muted">Дані подій. Реєстрації, продажі та контроль входу ще не підключено.</p><div class="accounting"><table><thead><tr><th>Подія</th><th>Вітрина</th><th>Місткість</th><th>Квота VA</th><th>Видано</th><th>Залишок квоти</th><th>Відвідали</th></tr></thead><tbody id="accountRows"></tbody></table></div></section>
+<section id="tab-accounting" class="panel" hidden><h2>Облік подій</h2><p class="muted">Залишок квоти = квота VA мінус видані квитки (активні HOLD тут не віднімаються). Доступний лише закритий тест платної покупки.</p><div class="accounting"><table><thead><tr><th>Подія</th><th>Вітрина</th><th>Місткість</th><th>Квота VA</th><th>Видано</th><th>Залишок квоти</th><th>Відвідали</th></tr></thead><tbody id="accountRows"></tbody></table></div></section>
 <section id="tab-venue" class="panel" hidden><h2>Мій майданчик</h2><dl class="details" id="venueDetails"></dl><p class="muted small">На тестовому етапі дані майданчика доступні для перегляду.</p></section>
 </section>
 </main>
@@ -95,6 +95,8 @@ function syncPublish(){
   $('publishPanel').hidden=!editingId;
   $('publish').hidden=live;$('unpublish').hidden=!live;$('viewEvent').hidden=!live;
   $('viewEvent').href='./venue-showcase-pilot.html#'+encodeURIComponent(editingId);
+  $('paidTest').hidden=!(live&&events.find(x=>x.id===editingId)?.access_mode==='paid_entry');
+  $('paidTest').href='./venue-ga-paid-test.html?seance='+encodeURIComponent(editingId);
   $('publish').disabled=busy||dirty||readingPoster;$('unpublish').disabled=busy;
   $('publishHelp').textContent=live?'Подія видима на тестовій вітрині. Для редагування спочатку зніміть її з вітрини.':dirty?'Збережіть зміни перед публікацією.':'Подія стане видимою відвідувачам. Продаж і реєстрація залишаються закритими.';
   for(const el of $('eventForm').elements)el.disabled=busy||live;
