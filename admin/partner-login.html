@@ -1,81 +1,117 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="uk">
 <head>
-<meta charset="UTF-8">
-<title>Вхід для партнерів</title>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вхід для партнерів — Ваш Адмін</title>
 <style>
-body{margin:0;font-family:Arial,sans-serif;background:#08172b;color:white;display:flex;align-items:center;justify-content:center;min-height:100vh}
-.card{width:360px;background:#18283e;padding:28px;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
-h1{margin:0 0 18px;font-size:26px}
-label{display:block;margin:14px 0 6px;color:#cbd5e1}
-input{width:100%;box-sizing:border-box;padding:13px;border-radius:10px;border:1px solid #334155;background:#071325;color:white}
-button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#3b82f6;color:white;font-weight:700;cursor:pointer}
-.err{margin-top:14px;color:#f87171}
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#edf1f7;color:#142139;--blue:#215bd5;--muted:#637386;--line:#dce3ed}
+*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}header{background:#122440;color:white;padding:16px 24px}.top{max-width:920px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.brand{font-weight:850;letter-spacing:.05em}.back{color:#e2ebf8;text-decoration:none;font-weight:600;font-size:.9rem}main{max-width:920px;margin:auto;padding:30px 20px 56px}.panel{background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:0 8px 28px #17294a09;padding:26px}.login{max-width:440px;margin:6vh auto}h1{font-size:1.6rem;line-height:1.25;margin:0 0 10px}h2{font-size:1.15rem;margin:0 0 8px}p{line-height:1.5;margin:0 0 16px}.muted{color:var(--muted);font-size:.9rem}label{display:block;font-size:.88rem;font-weight:650;margin:16px 0 6px;color:#293e5c}input,button{font:inherit}input{width:100%;border:1px solid #ccd7e5;border-radius:9px;padding:12px;background:#fff;color:#142139}button,.action{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;background:var(--blue);color:white;font:inherit;font-weight:650;text-decoration:none;cursor:pointer;padding:11px 15px;min-height:44px}button:disabled{opacity:.6;cursor:wait}.login button{width:100%;margin-top:22px}.secondary{color:#293e5c;background:#e8eef7}.notice{padding:12px 14px;border-radius:9px;margin:16px 0 0;background:#eef4fc;color:#29476e;overflow-wrap:anywhere}.notice.error{color:#91271d;background:#ffebe8}.hero{background:linear-gradient(122deg,#142641,#1c3779);border-radius:17px;color:white;padding:24px 26px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.hero .muted{color:#d6e4f8;margin:0;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.cabinet{display:flex;flex-direction:column;align-items:flex-start}.cabinet p{flex:1}.cabinet .action{width:100%}.retry{margin-top:12px}.account-name{overflow-wrap:anywhere}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #83a8fa;outline-offset:2px}@media(max-width:620px){header{padding:14px 16px}main{padding:18px 14px 40px}.panel{padding:20px}.login{margin:4vh auto}.grid{grid-template-columns:1fr}.hero{padding:21px}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.0"></script>
 </head>
 <body>
-
-<div class="card">
-  <h1>Вхід для партнерів</h1>
-
-  <label>Код</label>
-  <input id="login" placeholder="gorod_dp_ua / shevchenko">
-
-  <label>Пароль</label>
-  <input id="password" type="password" placeholder="R-... або P-...">
-
-  <button onclick="loginPartner()">Увійти</button>
-
-  <div id="err" class="err"></div>
+<header><div class="top"><div class="brand">ВАШ АДМІН</div><a class="back" href="../site-project/pages/index.html">← До афіші</a></div></header>
+<main>
+<section id="login" class="panel login">
+<h1>Вхід для партнерів</h1>
+<p class="muted">Увійдіть з обліковим записом Ваш Адмін.</p>
+<form id="loginForm">
+<label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required>
+<button type="submit" id="loginButton">Увійти</button>
+</form>
+<p id="loginNote" class="notice" role="status" hidden></p>
+</section>
+<section id="workspace" hidden>
+<div class="hero"><div><h1>Мої кабінети</h1><p class="muted account-name" id="account"></p></div><button id="logout" class="secondary" type="button">Вийти</button></div>
+<div class="grid">
+<article id="venueCard" class="panel cabinet" hidden>
+<h2>Кабінет майданчика</h2><p class="muted" id="venueName">Події, облік та взаєморозрахунки.</p><a class="action" href="../site-project/pages/venue-cabinet-pilot.html">Відкрити кабінет</a>
+</article>
+<article id="financeCard" class="panel cabinet" hidden>
+<h2>Фінансовий кабінет VA</h2><p class="muted">Внутрішній облік, перекази та витрати. Пілотний майданчик.</p><a class="action" href="../site-project/pages/va-finance-office.html">Відкрити кабінет</a>
+</article>
 </div>
-
+<p id="accessNote" class="notice" role="status" hidden></p>
+<button id="retry" type="button" class="secondary retry" hidden>Перевірити доступ повторно</button>
+</section>
+</main>
 <script>
-const ACCOUNTS = {
-  gorod_dp_ua: {
-    password: "R-gorod-2026",
-    type: "referral",
-    target: "gorod_dp_ua"
-  },
-  "056_ua": {
-    password: "R-056-2026",
-    type: "referral",
-    target: "056_ua"
-  },
-  shevchenko: {
-    password: "P-shev-2026",
-    type: "venue",
-    target: "shevchenko"
-  }
-};
-
-function loginPartner(){
-  const login = document.getElementById("login").value.trim();
-  const password = document.getElementById("password").value.trim();
-  const err = document.getElementById("err");
-
-  const acc = ACCOUNTS[login];
-
-  if (!acc || acc.password !== password) {
-    err.textContent = "Невірний код або пароль";
-    return;
-  }
-
-  sessionStorage.setItem("va_partner_login", login);
-  sessionStorage.setItem("va_partner_type", acc.type);
-  sessionStorage.setItem("va_partner_target", acc.target);
-
-  if (acc.type === "referral") {
-    location.href = `referral-cabinet.html?ref=${encodeURIComponent(acc.target)}`;
-    return;
-  }
-
-  if (acc.type === "venue") {
-    location.href = `client-panel.html?venue=${encodeURIComponent(acc.target)}`;
-    return;
-  }
+'use strict';
+const SB='https://fhusjlkneckbvnrdhbil.supabase.co';
+const KEY='sb_publishable_nCCfptJOb8Lzy1uAwGBJzA_OJtDneTS';
+const SESSION='va-partner-auth-v1';
+const $=id=>document.getElementById(id);
+let db,busy=false,epoch=0;
+function note(id,msg='',error=false){const el=$(id);el.textContent=msg;el.className='notice'+(error?' error':'');el.hidden=!msg;}
+function clearCards(){ $('venueCard').hidden=true;$('financeCard').hidden=true;$('venueName').textContent='Події, облік та взаєморозрахунки.';$('retry').hidden=true; }
+function showLogin(){epoch++;clearCards();$('workspace').hidden=true;$('account').textContent='';$('login').hidden=false;$('password').value='';note('accessNote');}
+function deadline(p){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),15000);})]).finally(()=>clearTimeout(timer));}
+function setBusy(value){busy=value;$('loginButton').disabled=value||!db;$('retry').disabled=value;$('logout').disabled=value;}
+async function venueAccess(session){
+ const res=await fetch(SB+'/functions/v1/venue-ga-cabinet',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'list',payload:{}})});
+ const out=await res.json().catch(()=>null);
+ if(res.status===403&&out?.code==='venue_access_denied')return null;
+ if(!res.ok||out?.ok!==true||out?.venue?.id!=='va-city-cabinet-pilot')throw Error('venue_unavailable');
+ return String(out.venue.name||'VA — тестовий майданчик');
 }
+async function financeAccess(){
+ const {data,error}=await db.rpc('va_internal_finance_access_v1');
+ if(error||typeof data!=='boolean')throw Error('finance_unavailable');
+ return data;
+}
+async function showCabinets(session){
+ if(!session?.access_token||!session?.user?.email){showLogin();return;}
+ const current=++epoch;clearCards();$('login').hidden=true;$('workspace').hidden=false;$('account').textContent=session.user.email;
+ note('accessNote','Перевіряємо доступ…');
+ const [venue,finance]=await Promise.allSettled([deadline(venueAccess(session)),deadline(financeAccess())]);
+ if(current!==epoch)return;
+ const venueAllowed=venue.status==='fulfilled'&&typeof venue.value==='string';
+ const financeAllowed=finance.status==='fulfilled'&&finance.value===true;
+ if(venueAllowed){$('venueName').textContent=venue.value+' · Події, облік та взаєморозрахунки.';$('venueCard').hidden=false;}
+ if(financeAllowed)$('financeCard').hidden=false;
+ const unavailable=venue.status==='rejected'||finance.status==='rejected';
+ if(unavailable){note('accessNote','Не вдалося перевірити всі права доступу. Неперевірені кабінети не відображаються.',true);$('retry').hidden=false;}
+ else if(!venueAllowed&&!financeAllowed)note('accessNote','Для цього облікового запису доступ до кабінетів ще не надано. Зверніться до адміністратора Ваш Адмін.',true);
+ else note('accessNote');
+}
+$('loginForm').onsubmit=async e=>{
+ e.preventDefault();if(!db||busy)return;setBusy(true);note('loginNote','Перевіряємо email і пароль…');
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+  $('password').value='';
+  if(error||!data?.session){note('loginNote','Не вдалося увійти. Перевірте email і пароль.',true);return;}
+  note('loginNote');await showCabinets(data.session);
+ }catch(e){note('loginNote','Не вдалося з’єднатися із сервісом входу. Спробуйте ще раз.',true);}
+ finally{$('password').value='';setBusy(false);}
+};
+$('retry').onclick=async()=>{
+ if(!db||busy)return;setBusy(true);
+ try{const {data,error}=await db.auth.getSession();if(error)throw error;await showCabinets(data?.session);}
+ catch(e){clearCards();note('accessNote','Не вдалося перевірити сесію. Спробуйте ще раз або увійдіть повторно.',true);$('retry').hidden=false;}
+ finally{setBusy(false);}
+};
+$('logout').onclick=async()=>{
+ if(!db||busy)return;setBusy(true);clearCards();note('accessNote','Завершуємо сеанс…');
+ try{const {error}=await db.auth.signOut({scope:'local'});if(error)throw error;showLogin();note('loginNote');}
+ catch(e){note('accessNote','Не вдалося завершити сеанс. Спробуйте ще раз.',true);}
+ finally{setBusy(false);}
+};
+async function initial(){
+ if(!window.supabase){note('loginNote','Не вдалося завантажити модуль входу. Оновіть сторінку.',true);$('loginButton').disabled=true;return;}
+ try{
+  db=window.supabase.createClient(SB,KEY,{auth:{storage:sessionStorage,storageKey:SESSION,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){showLogin();note('loginNote');}});
+  setBusy(true);
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+  if(data?.session)await showCabinets(data.session);
+ }catch(e){showLogin();note('loginNote','Не вдалося відновити сеанс. Увійдіть повторно.',true);}
+ finally{setBusy(false);}
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+initial();
 </script>
-
 </body>
 </html>
