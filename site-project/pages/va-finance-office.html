@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Фінансовий кабінет — Ваш Адмін</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#edf1f7;color:#142139;font-size:15px;--muted:#637386;--line:#dce3ed;--blue:#215bd5}
+*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button{border:0;border-radius:9px;padding:11px 15px;cursor:pointer;font-weight:650;color:white;background:var(--blue)}button.secondary{background:#e7edf6;color:#253b5e}button:disabled{opacity:.5;cursor:not-allowed}[hidden]{display:none!important}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #80a6ff;outline-offset:2px}
+header{background:#122440;color:white;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-weight:850;letter-spacing:.05em}.account{display:flex;gap:12px;align-items:center;font-size:.86rem;overflow-wrap:anywhere}main{max-width:1280px;margin:auto;padding:26px 20px 50px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 5px 24px #17294a09}.hero{background:linear-gradient(122deg,#142641,#1c3779);color:white;padding:24px 27px;border-radius:17px;margin-bottom:20px}.hero p{color:#d6e4f8}h1{font-size:1.7rem;margin:0 0 8px}h2{font-size:1.2rem;margin:0 0 15px}p{margin:8px 0;line-height:1.5}.muted{color:var(--muted)}.small{font-size:.84rem}.login{max-width:440px;margin:8vh auto}
+label{display:block;font-weight:650;color:#293e5c;margin:0 0 6px;font-size:.86rem}input,select,textarea{min-width:0;width:100%;padding:10px 12px;border:1px solid #d3ddeb;border-radius:8px;color:#142139;background:white}textarea{resize:vertical}.field{margin-bottom:12px}.filter{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px}.filter .field{margin:0;min-width:145px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:18px}.stat{border:1px solid var(--line);background:#f5f8fc;padding:14px;border-radius:12px}.stat span{color:var(--muted);font-size:.82rem;display:block}.stat strong{font-size:1.28rem;display:block;margin-top:6px;overflow-wrap:anywhere}.stat.accent{background:#eaf4ff;color:var(--blue);border-color:#d0e1ff}
+.notice{border-radius:9px;background:#edf4ff;color:#264572;padding:12px;font-size:.9rem;margin:12px 0;overflow-wrap:anywhere}.notice.error{background:#ffebe8;color:#92261e}.notice.success{background:#e5f6eb;color:#146034}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:.86rem;text-align:left;min-width:700px}th,td{padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.77rem;color:var(--muted);font-weight:650}td{overflow-wrap:anywhere;word-break:break-word;max-width:320px}.num{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}.id{font-size:.72rem;color:var(--muted);margin-top:5px;display:block;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid .panel{min-width:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.check{display:flex;align-items:flex-start;gap:8px;font-weight:450}.check input{width:auto;margin:3px 0}.mini{padding:7px 9px;font-size:.78rem}.login button{width:100%;margin-top:8px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.section-head h2{margin:0}
+@media(max-width:820px){main{padding:15px 12px 32px}.grid{grid-template-columns:1fr;gap:0}.panel{padding:17px}.hero{padding:19px}}@media(max-width:420px){.pair{grid-template-columns:1fr}.account{font-size:.78rem}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.0"></script>
+</head>
+<body>
+<header><div class="brand">ВАШ АДМІН</div><div id="account" class="account" hidden><span id="user"></span><button class="secondary mini" id="logout">Вийти</button></div></header>
+<main>
+<section id="login" class="panel login"><h1>Фінансовий кабінет VA</h1><p class="muted">Вхід для уповноваженого власником VA користувача.</p><form id="loginForm">
+<div class="field"><label for="email">Email</label><input id="email" type="email" required autocomplete="username"></div>
+<div class="field"><label for="password">Пароль</label><input id="password" type="password" required autocomplete="current-password"></div>
+<button type="submit" id="loginButton">Увійти</button>
+</form><p id="loginNote" role="status" class="notice" hidden></p></section>
+<section id="office" hidden>
+<div class="hero"><h1>Фінансовий кабінет VA</h1><p>Внутрішній облік • VA — тестовий майданчик</p></div>
+<section class="panel">
+<h2>Зведення за період</h2>
+<form id="reportForm" class="filter"><div class="field"><label for="from">З</label><input id="from" type="date" required></div><div class="field"><label for="to">По (включно)</label><input id="to" type="date" required></div><button id="refresh" type="submit">Сформувати звіт</button><button id="export" class="secondary" type="button" disabled>Завантажити CSV</button></form>
+<p id="reportNote" class="notice" role="status" hidden></p>
+<div id="reportBody" hidden>
+<div class="cards">
+<div class="stat"><span>Підтверджені оплати</span><strong id="gross">—</strong></div>
+<div class="stat"><span>Винагорода VA</span><strong id="commission">—</strong></div>
+<div class="stat"><span>Частка майданчика</span><strong id="share">—</strong></div>
+<div class="stat"><span>Витрати VA за журналом</span><strong id="costs">—</strong></div>
+<div class="stat accent"><span>Винагорода мінус записані витрати</span><strong id="result">—</strong></div>
+</div>
+<div class="cards">
+<div class="stat"><span>Залишок майданчику на початок</span><strong id="opening">—</strong></div>
+<div class="stat"><span>Переказано за період (нетто)</span><strong id="transferred">—</strong></div>
+<div class="stat accent"><span>Залишок майданчику на кінець</span><strong id="closing">—</strong></div>
+</div>
+<p class="small muted" id="period"></p><p class="small muted">Розрахунок за журналами, не банківська виписка та не бухгалтерський документ. Витрати внесено вручну; повноту витрат не підтверджено. Результат не є чистим прибутком. Виплати майданчику не є витратами з винагороди VA.</p>
+<section style="margin-top:20px"><h2>Продажі</h2><div class="scroll"><table><thead><tr><th>Дата</th><th>Подія / замовлення</th><th class="num">Оплата</th><th class="num">VA</th><th class="num">Майданчик</th><th>Статус</th></tr></thead><tbody id="salesRows"></tbody></table></div></section>
+</div></section>
+<div class="grid">
+<section class="panel" id="payoutPanel"><div class="section-head"><h2 id="payoutTitle">Записати переказ майданчику</h2><button id="cancelPayout" type="button" class="secondary mini" hidden>Скасувати корекцію</button></div>
+<p class="small muted" id="payoutHelp">Лише вже виконаний та підтверджений банком переказ. Ця дія не переказує гроші.</p>
+<form id="payoutForm"><div class="pair"><div class="field"><label for="payoutDate">Дата</label><input id="payoutDate" type="date" required></div><div class="field"><label for="payoutAmount">Сума, грн</label><input id="payoutAmount" type="number" min=".01" max="999999999999.99" step=".01" required></div></div><div class="field"><label for="payoutRef">Ідентифікатор переказу / корекції</label><input id="payoutRef" minlength="4" maxlength="160" required></div><label class="check"><input id="payoutConfirm" type="checkbox" required><span id="payoutConfirmText">Підтверджую: переказ відбувся, запис відповідає банківській виписці.</span></label><button id="payoutSubmit" type="submit">Зареєструвати переказ</button></form><p id="payoutNote" class="notice" role="status" hidden></p></section>
+<section class="panel" id="expensePanel"><div class="section-head"><h2 id="expenseTitle">Записати витрату VA</h2><button id="cancelExpense" type="button" class="secondary mini" hidden>Скасувати корекцію</button></div>
+<p class="small muted" id="expenseHelp">Лише фактична витрата, що належить до пілотного майданчика. Не дублюйте ті самі витрати.</p>
+<form id="expenseForm"><div class="pair"><div class="field"><label for="expenseDate">Дата</label><input id="expenseDate" type="date" required></div><div class="field"><label for="expenseAmount">Сума, грн</label><input id="expenseAmount" type="number" min=".01" max="999999999999.99" step=".01" required></div></div><div class="field"><label for="expenseCategory">Категорія</label><select id="expenseCategory" required><option value="acquiring">Еквайринг</option><option value="referral">Реферальні винагороди</option><option value="distributor">Розповсюджувачі</option><option value="marketing">Реклама</option><option value="software">Програмні сервіси</option><option value="other">Інші витрати</option></select></div><div class="field"><label for="expenseRef">Ідентифікатор документа / корекції</label><input id="expenseRef" minlength="4" maxlength="160" required></div><div class="field"><label for="expenseMemo">Примітка (необов’язково)</label><textarea id="expenseMemo" rows="2" maxlength="300"></textarea></div><label class="check"><input id="expenseConfirm" type="checkbox" required><span id="expenseConfirmText">Підтверджую: витрата фактично оплачена та підтверджена документом.</span></label><button id="expenseSubmit" type="submit">Зареєструвати витрату</button></form><p id="expenseNote" class="notice" role="status" hidden></p></section>
+</div>
+<div id="journals" hidden>
+<section class="panel"><h2>Журнал переказів майданчику</h2><div class="scroll"><table><thead><tr><th>Дата</th><th>Операція</th><th>Документ / ID</th><th class="num">Сума</th><th>Дія</th></tr></thead><tbody id="payoutRows"></tbody></table></div></section>
+<section class="panel"><h2>Журнал витрат VA</h2><div class="scroll"><table><thead><tr><th>Дата</th><th>Категорія</th><th>Документ / примітка</th><th class="num">Сума</th><th>Дія</th></tr></thead><tbody id="expenseRows"></tbody></table></div></section>
+</div>
+</section>
+</main>
+<script>
+'use strict';
+const SB='https://fhusjlkneckbvnrdhbil.supabase.co';
+const KEY='sb_publishable_nCCfptJOb8Lzy1uAwGBJzA_OJtDneTS';
+const $=id=>document.getElementById(id);
+const categories={acquiring:'Еквайринг',referral:'Реферальні винагороди',distributor:'Розповсюджувачі',marketing:'Реклама',software:'Програмні сервіси',other:'Інші витрати'};
+const money=v=>v==null?'—':Number(v).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2})+' грн';
+const show=(id,msg='',kind='')=>{const n=$(id);n.textContent=msg;n.className='notice '+kind;n.hidden=!msg;};
+const make=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);return n;};
+const errorMessage=e=>({access_denied:'Немає доступу до фінансового кабінету.',invalid_period:'Перевірте дати звіту (не більше 366 днів).',period_too_large:'Занадто багато операцій. Скоротіть період.',invalid_input:'Перевірте суму, дату та документ.',duplicate:'Документ вже існує з іншими даними або запис скориговано.'})[e.message]||'Не вдалося виконати дію. Перевірте з’єднання або права доступу.';
+let db,report=null,authorized=false,epoch=0,loading=false,writing=false,original={payout:null,expense:null};
+function today(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;}
+async function rpc(name,args={}){
+ const {data,error}=await db.rpc(name,args);
+ if(error)throw Error(error.code==='42501'?'access_denied':error.code==='23505'?'duplicate':error.code==='22023'?'invalid_input':'server_error');
+ if(data?.ok===false)throw Error(data.code);
+ return data;
+}
+function clearReport(){report=null;$('reportBody').hidden=true;$('journals').hidden=true;$('export').disabled=true;for(const id of ['salesRows','payoutRows','expenseRows'])$(id).replaceChildren();}
+function lockOffice(){authorized=false;epoch++;clearReport();for(const id of ['gross','commission','share','costs','result','opening','transferred','closing'])$(id).textContent='—';$('period').textContent='';resetMode('payout');resetMode('expense');show('payoutNote');show('expenseNote');show('reportNote');$('office').hidden=true;$('account').hidden=true;$('login').hidden=false;$('user').textContent='';}
+function dates(){const t=today();for(const id of ['from','to','payoutDate','expenseDate'])$(id).max=t;
+ $('from').min=$('to').min='2026-01-01';$('payoutDate').min=$('expenseDate').min='2026-12-16';
+ $('from').value=t.slice(0,7)+'-01';$('to').value=t;$('payoutDate').value=$('expenseDate').value=t;
+}
+async function enter(session){
+ if(!session?.user?.email)throw Error('access_denied');
+ const current=++epoch;
+ if(await rpc('va_internal_finance_access_v1')!==true)throw Error('access_denied');
+ if(epoch!==current)return;
+ authorized=true;$('user').textContent=session.user.email;$('login').hidden=true;$('account').hidden=false;$('office').hidden=false;
+ dates();resetMode('payout');resetMode('expense');await loadReport();
+}
+function row(table,values){const tr=make('tr');for(const v of values){const td=make('td');if(v instanceof Node)td.append(v);else td.textContent=v??'—';tr.append(td);}table.append(tr);return tr;}
+function reference(name,id,memo){const d=make('div',name||'—');if(memo)d.append(make('div',memo));const s=make('span',id||'');s.className='id';d.append(s);return d;}
+function empty(table,count){const tr=make('tr'),td=make('td','Операцій за період немає');td.colSpan=count;tr.append(td);table.append(tr);}
+function correctionButton(type,r){if(r.corrected||r.kind==='reversal')return r.kind==='reversal'?'Корекція запису':'Скориговано';const b=make('button','Скоригувати');b.className='secondary mini';b.type='button';b.onclick=()=>startCorrection(type,r);return b;}
+function repaint(f){
+ const v=f.venue_report,s=v.summary;
+ for(const [name,val] of Object.entries({gross:s.confirmed_gross,commission:s.commission,share:s.venue_share,costs:f.expense_total,result:f.recorded_result,opening:s.opening_balance,transferred:s.transferred,closing:s.closing_balance}))$(name).textContent=money(val);
+ $('period').textContent='Період: '+v.from+' — '+v.to+' • Замовлень: '+s.confirmed_orders+' • Сформовано: '+new Date(v.as_of).toLocaleString('uk-UA',{timeZone:'Europe/Kyiv'})+' • Банківську звірку не виконано.';
+ for(const id of ['salesRows','payoutRows','expenseRows'])$(id).replaceChildren();
+ const sales=v.rows.filter(r=>r.kind==='sale');for(const r of sales)row($('salesRows'),[r.date,reference(r.event_name,r.source_id),money(r.gross),money(r.commission),money(r.venue_share),r.needs_review?'Потрібна звірка':'Розраховано']);
+ for(const r of f.payouts)row($('payoutRows'),[r.date,r.kind==='reversal'?'Корекція':'Переказ',reference(r.reference,r.id),money(r.amount),correctionButton('payout',r)]);
+ for(const r of f.expenses)row($('expenseRows'),[r.date,(categories[r.category]||r.category)+(r.kind==='reversal'?' · корекція':''),reference(r.reference,r.id,r.memo),money(r.amount),correctionButton('expense',r)]);
+ if(!sales.length)empty($('salesRows'),6);if(!f.payouts.length)empty($('payoutRows'),5);if(!f.expenses.length)empty($('expenseRows'),5);
+ $('reportBody').hidden=false;$('journals').hidden=false;
+ show('reportNote',Number(s.closing_review)>0?'Потрібна звірка замовлень: '+s.closing_review+'. Невизначені підсумки не розраховано.':'',Number(s.closing_review)>0?'error':'');
+}
+async function loadReport(){
+ if(!authorized||loading)return;
+ const from=$('from').value,to=$('to').value,nowEpoch=epoch;clearReport();
+ if(!from||!to||from>to||to>today()||(Date.parse(to)-Date.parse(from))/86400000>365){show('reportNote','Перевірте коректність періоду.','error');return;}
+ loading=true;$('refresh').disabled=true;$('from').disabled=$('to').disabled=true;show('reportNote','Формуємо звіт…');
+ try{const f=await rpc('va_internal_finance_report_v1',{p_from:from,p_to:to});
+  if(!authorized||epoch!==nowEpoch)return;
+  if(!f?.ok||f.venue_report?.from!==from||f.venue_report?.to!==to||!Array.isArray(f.expenses)||!Array.isArray(f.payouts))throw Error('server_error');
+  report=f;repaint(f);$('export').disabled=false;
+ }catch(e){if(e.message==='access_denied'){lockOffice();show('loginNote',errorMessage(e),'error');}else show('reportNote',errorMessage(e),'error');}
+ finally{loading=false;$('refresh').disabled=false;$('from').disabled=$('to').disabled=false;}
+}
+function resetMode(type){
+ original[type]=null;const form=$(type+'Form');form.reset();$(type+'Date').value=today();$(type+'Amount').readOnly=false;
+ if(type==='expense')$('expenseCategory').disabled=false;
+ const payout=type==='payout';$(type+'Title').textContent=payout?'Записати переказ майданчику':'Записати витрату VA';
+ $(type+'Help').textContent=payout?'Лише вже виконаний та підтверджений банком переказ. Ця дія не переказує гроші.':'Лише фактична витрата, що належить до пілотного майданчика. Не дублюйте ті самі витрати.';
+ $(type+'ConfirmText').textContent=payout?'Підтверджую: переказ відбувся, запис відповідає банківській виписці.':'Підтверджую: витрата фактично оплачена та підтверджена документом.';
+ $(type+'Submit').textContent=payout?'Зареєструвати переказ':'Зареєструвати витрату';$(payout?'cancelPayout':'cancelExpense').hidden=true;
+}
+function startCorrection(type,r){
+ if(writing||!authorized)return;resetMode(type);original[type]=r.id;
+ $(type+'Amount').value=Math.abs(Number(r.amount)).toFixed(2);$(type+'Amount').readOnly=true;
+ if(type==='expense'){$('expenseCategory').value=r.category;$('expenseCategory').disabled=true;}
+ $(type+'Title').textContent='Скоригувати запис';$(type+'Help').textContent='Повне сторно запису '+r.id+'. Виправляє тільки журнал; не повертає гроші.';
+ $(type+'ConfirmText').textContent='Підтверджую повне сторно помилкового запису журналу.';$(type+'Submit').textContent='Зареєструвати сторно';$(type==='payout'?'cancelPayout':'cancelExpense').hidden=false;
+ $(type+'Panel').scrollIntoView({block:'start'});$(type+'Ref').focus();
+}
+async function write(type){
+ if(!authorized||writing||loading)return;
+ const date=$(type+'Date').value,ref=$(type+'Ref').value.trim(),amount=Number($(type+'Amount').value),id=original[type],nowEpoch=epoch;
+ if(!date||date>today()||date<'2026-12-16'||ref.length<4||!Number.isFinite(amount)||amount<=0||!$(type+'Confirm').checked){show(type+'Note','Перевірте дані та підтвердження.','error');return;}
+ writing=true;for(const t of ['payout','expense'])$(t+'Submit').disabled=true;show(type+'Note','Реєструємо запис…');
+ try{
+  const args={p_amount:amount,p_date:date,p_reference:ref,p_original_id:id};
+  if(type==='expense'){args.p_category=$('expenseCategory').value;args.p_memo=$('expenseMemo').value.trim();}
+  const f=await rpc(type==='payout'?'va_internal_finance_payout_v1':'va_internal_finance_expense_v1',args);
+  if(!f?.ok)throw Error('server_error');if(!authorized||epoch!==nowEpoch)return;
+  resetMode(type);show(type+'Note',f.already_recorded?'Запис уже існує: '+f.id:'Запис зареєстровано: '+f.id,'success');
+  await loadReport();
+ }catch(e){if(e.message==='access_denied'){lockOffice();show('loginNote',errorMessage(e),'error');}else show(type+'Note',errorMessage(e),'error');}
+ finally{writing=false;for(const t of ['payout','expense'])$(t+'Submit').disabled=false;}
+}
+function csvText(v){let s=String(v??'');if(/^\s*[=+@-]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+function csvNumber(v){return v==null||!Number.isFinite(Number(v))?'':'"'+Number(v).toFixed(2).replace('.',',')+'"';}
+function toCSV(f){
+ const v=f.venue_report,s=v.summary;const lines=[['Внутрішній фінансовий кабінет VA — тестовий майданчик'].map(csvText),['Період',v.from,v.to].map(csvText),['Банківська звірка','Не виконано'].map(csvText),['Повноту витрат не підтверджено'].map(csvText),...Object.entries({'Підтверджені оплати':s.confirmed_gross,'Винагорода VA':s.commission,'Частка майданчика':s.venue_share,'Витрати VA':f.expense_total,'Винагорода мінус записані витрати':f.recorded_result,'Залишок на початок':s.opening_balance,'Переказано':s.transferred,'Залишок на кінець':s.closing_balance}).map(([k,a])=>[csvText(k),csvNumber(a)]),[],['Продажі','Дата','Подія','Замовлення','Оплата','VA','Майданчик','Статус'].map(csvText)];
+ for(const r of v.rows.filter(r=>r.kind==='sale'))lines.push([csvText('Продаж'),csvText(r.date),csvText(r.event_name),csvText(r.source_id),csvNumber(r.gross),csvNumber(r.commission),csvNumber(r.venue_share),csvText(r.needs_review?'Потрібна звірка':'Розраховано')]);
+ lines.push([],['Перекази','Дата','Документ','ID','Сума'].map(csvText));for(const r of f.payouts)lines.push([csvText(r.kind==='reversal'?'Корекція':'Переказ'),csvText(r.date),csvText(r.reference),csvText(r.id),csvNumber(r.amount)]);
+ lines.push([],['Витрати','Дата','Категорія','Документ','ID','Примітка','Сума'].map(csvText));for(const r of f.expenses)lines.push([csvText(r.kind==='reversal'?'Корекція':'Витрата'),csvText(r.date),csvText(categories[r.category]),csvText(r.reference),csvText(r.id),csvText(r.memo),csvNumber(r.amount)]);
+ return '\uFEFF'+lines.map(x=>x.join(';')).join('\r\n')+'\r\n';
+}
+$('export').onclick=()=>{if(!authorized||!report||report.venue_report.from!==$('from').value||report.venue_report.to!==$('to').value)return;const blob=new Blob([toCSV(report)],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(blob),a=make('a');a.href=u;a.download='VA-finance-'+$('from').value+'_'+$('to').value+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+$('reportForm').onsubmit=e=>{e.preventDefault();loadReport();};
+for(const id of ['from','to'])$(id).onchange=()=>{clearReport();show('reportNote','Сформуйте звіт за обраний період.');};
+$('payoutForm').onsubmit=e=>{e.preventDefault();write('payout');};$('expenseForm').onsubmit=e=>{e.preventDefault();write('expense');};
+$('cancelPayout').onclick=()=>resetMode('payout');$('cancelExpense').onclick=()=>resetMode('expense');
+$('loginForm').onsubmit=async e=>{e.preventDefault();if(!db)return;$('loginButton').disabled=true;show('loginNote','Перевіряємо доступ…');
+ try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('password').value='';if(error)throw Error('login_failed');await enter(data.session);show('loginNote');}
+ catch(e){lockOffice();await db.auth.signOut({scope:'local'}).catch(()=>{});show('loginNote',e.message==='login_failed'?'Перевірте email та пароль.':errorMessage(e),'error');}
+ finally{$('password').value='';$('loginButton').disabled=false;}
+};
+$('logout').onclick=async()=>{lockOffice();$('loginButton').disabled=true;try{await db.auth.signOut({scope:'local'});}finally{$('loginButton').disabled=false;}};
+async function initial(){
+ if(!window.supabase){show('loginNote','Не вдалося завантажити модуль входу. Оновіть сторінку.','error');$('loginButton').disabled=true;return;}
+ db=window.supabase.createClient(SB,KEY,{auth:{persistSession:true,storage:sessionStorage,storageKey:'va-internal-finance-session-v1',autoRefreshToken:true,detectSessionInUrl:false}});
+ db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')lockOffice();});
+ try{const {data}=await db.auth.getSession();if(data?.session)await enter(data.session);}catch(e){lockOffice();await db.auth.signOut({scope:'local'}).catch(()=>{});show('loginNote',errorMessage(e),'error');}
+}
+initial();
+</script>
+</body></html>
