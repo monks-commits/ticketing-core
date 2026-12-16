@@ -14,7 +14,7 @@ main{max-width:1240px;margin:auto;padding:26px 20px 50px}.panel{background:#fff;
 label{display:block;font-size:.87rem;font-weight:650;color:#293e5c;margin:0 0 6px}input,select,textarea{width:100%;border:1px solid #d3ddeb;border-radius:8px;padding:11px 12px;background:#fff;color:#142139;min-width:0}textarea{resize:vertical;min-height:118px}.field{margin-bottom:15px}.two,.three{display:grid;gap:13px}.two{grid-template-columns:1fr 1fr}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.quota{background:#edf4ff;border:1px solid #d0e1ff;border-radius:12px;padding:15px;margin-bottom:17px}.total{font-size:1.5rem;font-weight:850;color:#1b56cc}.poster{display:grid;grid-template-columns:120px 1fr;gap:17px;align-items:start}.preview{width:120px;aspect-ratio:3/4;object-fit:contain;background:#e7edf4;border-radius:9px;border:1px solid #d9e1eb}.previewEmpty{display:grid;place-items:center;text-align:center;color:#7a8798;font-size:.8rem}.note{margin:12px 0;padding:12px 14px;border-radius:9px;background:#edf4ff;color:#264572;font-size:.9rem;overflow-wrap:anywhere}.note.error{color:#92261e;background:#ffebe8}.note.success{background:#e5f6eb;color:#146034}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}.studio{border-top:1px solid var(--line);padding-top:15px;margin-top:21px}.accounting{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:.88rem;white-space:nowrap}th,td{padding:13px 10px;border-bottom:1px solid var(--line)}th{font-size:.78rem;color:var(--muted)}td:first-child{white-space:normal;min-width:160px}.details{display:grid;grid-template-columns:150px 1fr;gap:13px;overflow-wrap:anywhere}.details dt{color:var(--muted)}.details dd{margin:0;font-weight:600}
 @media(max-width:780px){main{padding:15px 12px 32px}.workspace{grid-template-columns:1fr}.panel{padding:17px}.three{grid-template-columns:1fr}.hero{padding:19px}.top-actions{gap:6px}header{padding:12px}.top-actions span{display:none}}
 @media(max-width:420px){.two{grid-template-columns:1fr}.poster{grid-template-columns:90px 1fr}.preview{width:90px}.details{grid-template-columns:1fr}}
-.showcase-link{display:inline-flex;align-items:center;padding:10px 15px;font-weight:650;border-radius:9px;color:#215bd5;background:#fff;border:1px solid var(--line);text-decoration:none}.publishing{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}.status.live{background:#e5f6eb;color:#146034}.eventRow:disabled{opacity:.65} </style>
+.showcase-link{display:inline-flex;align-items:center;padding:10px 15px;font-weight:650;border-radius:9px;color:#215bd5;background:#fff;border:1px solid var(--line);text-decoration:none}.publishing{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}.status.live{background:#e5f6eb;color:#146034}.eventRow:disabled{opacity:.65} .finance-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.finance-card{padding:15px;border:1px solid var(--line);border-radius:12px;background:#f5f8fc}.finance-card strong{display:block;font-size:1.35rem;margin-top:7px;overflow-wrap:anywhere}.finance-card:last-child{background:#eaf4ff;border-color:#d0e1ff;color:#215bd5}.finance-card span{color:var(--muted);font-size:.85rem}.finance-note{margin:15px 0}.finance-state{margin-top:16px}@media(max-width:650px){.finance-cards{grid-template-columns:1fr}.finance-card strong{font-size:1.45rem}}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.0"></script>
 </head>
 <body>
@@ -30,6 +30,7 @@ label{display:block;font-size:.87rem;font-weight:650;color:#293e5c;margin:0 0 6p
 <div class="tabs" role="tablist" aria-label="Розділи кабінету">
 <button type="button" role="tab" data-tab="events" aria-selected="true">Мої події</button>
 <button type="button" role="tab" data-tab="accounting" aria-selected="false">Облік</button>
+<button type="button" role="tab" data-tab="finance" aria-selected="false">Фінанси</button>
 <button type="button" role="tab" data-tab="venue" aria-selected="false">Мій майданчик</button><a class="showcase-link" href="./venue-showcase-pilot.html" target="_blank" rel="noopener">Відкрити публічну вітрину ↗</a>
 </div>
 <div class="note" id="globalNote" role="status" hidden></div>
@@ -57,10 +58,25 @@ label{display:block;font-size:.87rem;font-weight:650;color:#293e5c;margin:0 0 6p
 <h3>Публічна вітрина</h3><p class="small muted" id="publishHelp"></p>
 <div class="actions"><button id="publish" type="button">Опублікувати на вітрині</button><button id="unpublish" type="button" class="secondary" hidden>Зняти з вітрини</button><a class="showcase-link" id="viewEvent" href="./venue-showcase-pilot.html" target="_blank" rel="noopener" hidden>Переглянути подію ↗</a><a class="showcase-link" id="paidTest" href="./venue-ga-paid-test.html" hidden>Закритий тест оплати →</a><a class="showcase-link" id="freeTest" href="./venue-ga-free-test.html" hidden>Закритий тест реєстрації →</a></div>
 <div id="publicControls" hidden><p class="muted" id="publicState"></p><div class="actions"><button id="openPublic" type="button">Відкрити доступ відвідувачам</button><button id="closePublic" class="secondary" type="button" hidden>Закрити доступ відвідувачам</button></div></div><p id="publishNote" class="note" role="status" hidden></p></div>
-<p class="small muted">Публічний продаж та реєстрацію не відкрито. Покупка і реєстрація доступні лише адміністратору в закритих тестах.</p>
+
 </div>
 </section>
 <section id="tab-accounting" class="panel" hidden><h2>Облік подій</h2><p class="muted">Залишок квоти = квота VA мінус видані квитки (активні HOLD тут не віднімаються). Публічний доступ відкривається окремо для кожної події.</p><div class="accounting"><table><thead><tr><th>Подія</th><th>Вітрина</th><th>Продаж / реєстрація</th><th>Місткість</th><th>Квота VA</th><th>Видано</th><th>Залишок квоти</th><th>Відвідали</th></tr></thead><tbody id="accountRows"></tbody></table></div></section>
+<section id="tab-finance" class="panel" hidden>
+<div class="sectiontop"><h2>Фінанси</h2><button id="financeRefresh" class="secondary" type="button">Оновити</button></div>
+<p id="financeTerms" class="muted" hidden></p><p id="financeNote" class="note" role="status" hidden></p>
+<div id="financeBody" hidden>
+<div class="finance-cards">
+<div class="finance-card"><span>Підтверджені оплати</span><strong id="financeGross">—</strong><span id="financeOrders"></span></div>
+<div class="finance-card"><span>Винагорода Ваш Адмін</span><strong id="financeCommission">—</strong></div>
+<div class="finance-card"><span>Розрахункова частка майданчика</span><strong id="financeShare">—</strong></div>
+</div>
+<div class="accounting"><table><thead><tr><th>Платна подія</th><th>Оплачені замовлення</th><th>Підтверджені оплати</th><th>Винагорода VA</th><th>Частка майданчика</th><th>Стан розрахунку</th></tr></thead><tbody id="financeRows"></tbody></table></div>
+<div class="finance-state"><p class="small muted">Винагорода розраховується за умовами, чинними на дату підтвердженої оплати, з округленням до копійок по замовленню. Якщо потрібна звірка оплати, квитків, повернення або комісії еквайрингу, частка майданчика для події не показується до звірки.</p>
+<p class="small muted">Фактичні перекази майданчику та фактична комісія еквайрингу ще не підключені. Розрахункова частка — не залишок заборгованості та не підтвердження переказу.</p>
+<p id="financeAsOf" class="small muted"></p></div>
+</div>
+</section>
 <section id="tab-venue" class="panel" hidden><h2>Мій майданчик</h2><dl class="details" id="venueDetails"></dl><p class="muted small">На тестовому етапі дані майданчика доступні для перегляду.</p></section>
 </section>
 </main>
@@ -148,6 +164,29 @@ function renderAccounting(){
   for(const e of events){const row=make('tr');const a=e.access_mode==='information';for(const val of [e.name,e.showcase_published_at?'На вітрині':'Чернетка',a?'—':e.public_open?'Відкрито':'Закрито',e.total??'—',a?'—':e.va_quota,a?'—':e.issued,a?'—':Math.max(0,e.va_quota-e.issued),a?'—':e.checked_in])row.append(make('td',val));el.append(row);}
   if(!events.length){const tr=make('tr');const td=make('td','Подій немає');td.colSpan=8;tr.append(td);el.append(tr);}
 }
+const financeMoney=v=>v===null||v===undefined?'—':Number(v).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2})+' грн';
+async function loadFinance(){
+  const button=$('financeRefresh');if(button.disabled)return;
+  button.disabled=true;$('financeBody').hidden=true;$('financeTerms').hidden=true;notice('financeNote','Завантажуємо фінансові дані…');
+  try{
+    const f=await api('finance');
+    if(f.currency!=='UAH'||!f.summary||!Array.isArray(f.events))throw Error('service_unavailable');
+    const terms=f.terms;
+    $('financeTerms').textContent=terms?'Чинні умови: винагорода VA '+Number(terms.commission_percent).toLocaleString('uk-UA')+'%; еквайринг — коштом '+(terms.acquiring_bearer==='va'?'VA.':'майданчика.'):'Умови співпраці не задано.';
+    $('financeTerms').hidden=false;
+    $('financeGross').textContent=financeMoney(f.summary.confirmed_gross);$('financeOrders').textContent='Замовлень: '+f.summary.confirmed_orders;
+    $('financeCommission').textContent=financeMoney(f.summary.commission);$('financeShare').textContent=financeMoney(f.summary.venue_share);
+    const rows=$('financeRows');rows.replaceChildren();
+    for(const e of f.events){const tr=make('tr');for(const v of [e.name,e.confirmed_orders,financeMoney(e.confirmed_gross),financeMoney(e.commission),financeMoney(e.venue_share),Number(e.review_orders)>0?'Потрібна звірка ('+e.review_orders+')':'Розраховано'])tr.append(make('td',v));rows.append(tr);}
+    if(!f.events.length){const tr=make('tr'),td=make('td','Платних подій немає');td.colSpan=6;tr.append(td);rows.append(tr);}
+    $('financeAsOf').textContent='Оновлено: '+new Date(f.as_of).toLocaleString('uk-UA',{timeZone:'Europe/Kyiv'});
+    $('financeBody').hidden=false;
+    if(Number(f.summary.review_orders)>0)notice('financeNote','Потрібна звірка замовлень: '+f.summary.review_orders+'. Підтверджені оплати відображено; розрахунок загальної частки призупинено.','error');
+    else notice('financeNote');
+  }catch(e){notice('financeNote',message(e),'error');}
+  finally{button.disabled=false;}
+}
+$('financeRefresh').onclick=loadFinance;
 function renderVenue(){const el=$('venueDetails');el.replaceChildren();for(const [k,v] of [['Назва',venue.name],['Адреса',venue.address],['Телефон',venue.phone],['Email',venue.contact_email]])el.append(make('dt',k),make('dd',v||'Не вказано'));}
 async function refresh(){const out=await api('list');events=out.events;venue=out.venue;$('venueTitle').textContent=venue.name;renderEvents();renderAccounting();renderVenue();syncPublish();}
 async function enter(session){$('userLabel').textContent=session.user.email;await refresh();$('loginPanel').hidden=true;$('app').hidden=false;$('topActions').hidden=false;edit();}
@@ -162,7 +201,7 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();notice('loginNote');$('logi
   catch(e){notice('loginNote',e.message==='login_required'?'Перевірте email і пароль.':message(e),'error');}finally{$('loginBtn').disabled=false;}
 };
 $('logout').onclick=async()=>{if(busy)return;await db.auth.signOut({scope:'local'});location.reload();};
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>{x.setAttribute('aria-selected',x===b?'true':'false');$('tab-'+x.dataset.tab).hidden=x!==b;});});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>{x.setAttribute('aria-selected',x===b?'true':'false');$('tab-'+x.dataset.tab).hidden=x!==b;});if(b.dataset.tab==='finance')loadFinance();});
 $('newEvent').onclick=()=>edit();
 $('eventForm').addEventListener('input',()=>{dirty=true;syncPublish();});
 async function visibility(action){
