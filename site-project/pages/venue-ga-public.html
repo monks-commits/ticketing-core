@@ -12,12 +12,12 @@
 <label for="quantity">Кількість</label><input id="quantity" type="number" min="1" max="12" step="1" value="1" required>
 <label for="buyerName">Ім’я</label><input id="buyerName" autocomplete="name" minlength="2" maxlength="120" required>
 <label for="email">Email для PDF</label><input id="email" type="email" autocomplete="email" maxlength="254" required>
-<p class="muted">Підтвердіть email. Він використовується для оформлення та доставки квитків, а не для автоматичної підписки.</p>
-<button id="sendCode" type="button">Надіслати код на email</button>
+<p class="muted" id="emailHelp">Підтвердіть email. Він використовується для оформлення та доставки квитків, а не для автоматичної підписки.</p>
+<button id="sendCode" type="button" hidden>Надіслати код на email</button>
 <div id="verification" hidden><label for="code">8-значний код з листа</label><input id="code" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" pattern="[0-9]{8}"><button id="verify" type="button">Підтвердити email</button></div><button id="resetCode" class="secondary" type="button" hidden>Інший email / новий код</button>
 <p id="verified" class="note success" hidden>Email підтверджено.</p>
 <div id="total" hidden><div>До сплати</div><div class="price" id="amount"></div><p class="muted">Квитки резервуються на 15 хвилин перед переходом до LiqPay.</p></div>
-<label id="consentRow" class="check" hidden><input type="checkbox" id="consent"> <span>Я розумію, що оплата справжня, та погоджуюсь перейти до LiqPay.</span></label>
+
 <button id="submit" type="submit" hidden></button>
 </form>
 </section>
@@ -37,9 +37,9 @@ async function api(action,extra={}){
  const r=await response.json().catch(()=>({ok:false,code:'service_unavailable'}));
  if(!response.ok||!r.ok){const e=Error(messages[r.code]||messages.service_unavailable);e.code=r.code||'service_unavailable';throw e;}return r;
 }
-function setBusy(v){busy=v;['quantity','buyerName','email','sendCode','verify','resetCode','submit','refresh','retry','consent','newRequest'].forEach(id=>$(id).disabled=v||((id==='email'||id==='sendCode')&&Boolean(challenge)));$('code').disabled=v;}
+function setBusy(v){busy=v;['quantity','buyerName','email','sendCode','verify','resetCode','submit','refresh','retry','newRequest'].forEach(id=>$(id).disabled=v||((id==='email'||id==='sendCode')&&Boolean(challenge)));$('code').disabled=v;}
 function update(){if(quote&&paid)$('amount').textContent=money(quote.price*Number($('quantity').value||0));}
-function stage(){ $('verification').hidden=!challenge||confirmed;$('resetCode').hidden=!challenge;$('verified').hidden=!confirmed;$('submit').hidden=!confirmed;$('consentRow').hidden=!paid||!confirmed;$('sendCode').hidden=Boolean(challenge);setBusy(busy);}
+function stage(){ $('verification').hidden=paid||!challenge||confirmed;$('resetCode').hidden=paid||!challenge;$('verified').hidden=paid||!confirmed;$('submit').hidden=!paid&&!confirmed;$('sendCode').hidden=paid||Boolean(challenge);setBusy(busy);}
 function savePending(p){sessionStorage.setItem(storeKey,JSON.stringify(p));pending=p;}
 function showResult(message='',cls=''){ $('newRequest').hidden=true;$('checkout').hidden=true;$('result').hidden=false;note('notice');note('resultText',message,cls);}
 function retryButton(label){$('retry').hidden=!label;$('retry').textContent=label||'';}
@@ -84,13 +84,13 @@ async function finish(){
  }finally{if(pending){pending.firstAttempt=false;savePending(pending);}setBusy(false);}
 }
 $('sendCode').onclick=async()=>{
- if(busy||!$('email').reportValidity())return;
+ if(paid||busy||!$('email').reportValidity())return;
  setBusy(true);note('notice','Надсилаємо код…');
  try{proof=newProof();const r=await api('start',{proof,buyer_email:$('email').value});challenge=r.challenge_id;confirmed=false;note('notice','Перевірте пошту та введіть код.');}
  catch(e){note('notice',e.message,'error');}finally{setBusy(false);stage();}
 };
 $('verify').onclick=async()=>{
- if(busy||!/^\d{8}$/.test($('code').value)){note('notice','Введіть 8 цифр з листа.','error');return;}
+ if(paid||busy||!/^\d{8}$/.test($('code').value)){note('notice','Введіть 8 цифр з листа.','error');return;}
  setBusy(true);
  try{await api('verify',{proof,challenge_id:challenge,buyer_email:$('email').value,code:$('code').value});confirmed=true;note('notice');}
  catch(e){note('notice',e.message,'error');}finally{setBusy(false);stage();}
@@ -98,8 +98,8 @@ $('verify').onclick=async()=>{
 $('resetCode').onclick=()=>{challenge=null;confirmed=false;$('code').value='';note('notice');stage();};
 $('quantity').oninput=update;
 $('form').onsubmit=async e=>{
- e.preventDefault();if(busy||!confirmed||!$('form').reportValidity())return;
- if(paid&&!$('consent').checked){note('notice','Підтвердьте згоду на справжню оплату.','error');return;}
+ e.preventDefault();if(busy||(!paid&&!confirmed)||!$('form').reportValidity())return;
+ if(paid){proof=newProof();challenge=null;}
  const data={quantity:Number($('quantity').value),buyer_name:$('buyerName').value.trim(),buyer_email:$('email').value.trim(),confirm_real_payment:paid};
  try{savePending({request_id:crypto.randomUUID(),proof,challenge_id:challenge,data,firstAttempt:true});}catch{note('notice','Браузер не дозволяє зберегти стан замовлення. Увімкніть збереження даних для цієї вкладки.','error');return;}
  await finish();
@@ -110,6 +110,7 @@ async function init(){
  if(!/^ga-city-[0-9a-f-]{36}$/.test(seance)||!['paid','free'].includes(kind)){note('notice','Невірне посилання на подію.','error');return;}
  $('back').href='./venue-showcase-pilot.html#'+encodeURIComponent(seance);
  $('resultTitle').textContent=paid?'Стан замовлення':'Стан реєстрації';
+ if(paid)$('emailHelp').textContent='Перевірте правильність email: PDF-квитки надійдуть на цю адресу після оплати.';
  try{pending=JSON.parse(sessionStorage.getItem(storeKey)||'null');}catch{}
  if(pending){pending.firstAttempt=false;await checkResult();return;}
  if(params.has('returned')){showResult('Не вдалося відновити стан замовлення в цій вкладці. Перевірте лист на email. Не сплачуйте повторно.','error');$('refresh').hidden=true;return;}
