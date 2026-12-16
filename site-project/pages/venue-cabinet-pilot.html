@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мій майданчик — Ваш Адмін</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#142139;background:#edf1f7;font-size:15px;--blue:#215bd5;--muted:#687689;--line:#dce3ed}
+*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:11px 16px;font-weight:650;background:var(--blue);color:white}button.secondary{background:#e7edf6;color:#253b5e}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #80a6ff;outline-offset:2px}[hidden]{display:none!important}
+header{color:white;background:#122440;padding:14px 24px;display:flex;gap:16px;align-items:center;justify-content:space-between}.brand{font-weight:850;letter-spacing:.06em}.sub{font-size:.82rem;color:#bfcde1;margin-top:3px}.top-actions{display:flex;align-items:center;gap:12px}
+main{max-width:1240px;margin:auto;padding:26px 20px 50px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 5px 24px #17294a09}.login{max-width:430px;margin:8vh auto}.login h1{margin-top:0}.login label{margin-top:14px}.login button{width:100%;margin-top:18px}h1{font-size:1.7rem;margin:0 0 7px}h2{font-size:1.35rem;margin:0 0 15px}h3{font-size:1.08rem;margin:0 0 12px}p{margin:8px 0;line-height:1.5}.muted{color:var(--muted)}.small{font-size:.85rem}
+.hero{background:linear-gradient(122deg,#142641,#1c3779);color:#fff;border-radius:17px;padding:24px 27px;margin-bottom:22px}.hero p{color:#d6e4f8}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.tabs button{background:#fff;color:#41536d;border:1px solid var(--line)}.tabs button[aria-selected="true"]{background:#215bd5;color:white;border-color:#215bd5}
+.workspace{display:grid;grid-template-columns:minmax(245px,0.9fr) minmax(0,2.2fr);gap:18px;align-items:start}.sectiontop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.sectiontop h2{margin:0}.eventRow{text-align:left;display:block;background:#f4f7fb;color:#1b2c48;border:1px solid var(--line);width:100%;margin-top:10px;padding:13px;border-radius:10px}.eventRow strong{display:block;overflow-wrap:anywhere}.eventRow small{color:var(--muted);display:block;margin-top:5px}.eventRow.selected{border-color:#4981ed;background:#eaf1ff}.status{font-size:.78rem;font-weight:700;background:#edf1f6;padding:4px 9px;color:#4c5c70;border-radius:20px}
+label{display:block;font-size:.87rem;font-weight:650;color:#293e5c;margin:0 0 6px}input,select,textarea{width:100%;border:1px solid #d3ddeb;border-radius:8px;padding:11px 12px;background:#fff;color:#142139;min-width:0}textarea{resize:vertical;min-height:118px}.field{margin-bottom:15px}.two,.three{display:grid;gap:13px}.two{grid-template-columns:1fr 1fr}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.quota{background:#edf4ff;border:1px solid #d0e1ff;border-radius:12px;padding:15px;margin-bottom:17px}.total{font-size:1.5rem;font-weight:850;color:#1b56cc}.poster{display:grid;grid-template-columns:120px 1fr;gap:17px;align-items:start}.preview{width:120px;aspect-ratio:3/4;object-fit:contain;background:#e7edf4;border-radius:9px;border:1px solid #d9e1eb}.previewEmpty{display:grid;place-items:center;text-align:center;color:#7a8798;font-size:.8rem}.note{margin:12px 0;padding:12px 14px;border-radius:9px;background:#edf4ff;color:#264572;font-size:.9rem;overflow-wrap:anywhere}.note.error{color:#92261e;background:#ffebe8}.note.success{background:#e5f6eb;color:#146034}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}.studio{border-top:1px solid var(--line);padding-top:15px;margin-top:21px}.accounting{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:.88rem;white-space:nowrap}th,td{padding:13px 10px;border-bottom:1px solid var(--line)}th{font-size:.78rem;color:var(--muted)}td:first-child{white-space:normal;min-width:160px}.details{display:grid;grid-template-columns:150px 1fr;gap:13px;overflow-wrap:anywhere}.details dt{color:var(--muted)}.details dd{margin:0;font-weight:600}
+@media(max-width:780px){main{padding:15px 12px 32px}.workspace{grid-template-columns:1fr}.panel{padding:17px}.three{grid-template-columns:1fr}.hero{padding:19px}.top-actions{gap:6px}header{padding:12px}.top-actions span{display:none}}
+@media(max-width:420px){.two{grid-template-columns:1fr}.poster{grid-template-columns:90px 1fr}.preview{width:90px}.details{grid-template-columns:1fr}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.0"></script>
+</head>
+<body>
+<header><div><div class="brand">ВАШ АДМІН</div><div class="sub">Кабінет майданчика</div></div><div class="top-actions" id="topActions" hidden><span id="userLabel"></span><button class="secondary" id="logout" type="button">Вийти</button></div></header>
+<main>
+<section class="panel login" id="loginPanel">
+<h1>Вхід до кабінету</h1><p class="muted">Увійдіть з обліковим записом Ваш Адмін.</p>
+<form id="loginForm"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required><button id="loginBtn">Увійти</button></form>
+<p id="loginNote" class="note error" role="alert" hidden></p>
+</section>
+<section id="app" hidden>
+<div class="hero"><h1 id="venueTitle">Мій майданчик</h1><p>Створення подій, облік квоти та афіші.</p></div>
+<div class="tabs" role="tablist" aria-label="Розділи кабінету">
+<button type="button" role="tab" data-tab="events" aria-selected="true">Мої події</button>
+<button type="button" role="tab" data-tab="accounting" aria-selected="false">Облік</button>
+<button type="button" role="tab" data-tab="venue" aria-selected="false">Мій майданчик</button>
+</div>
+<div class="note" id="globalNote" role="status" hidden></div>
+<section id="tab-events" class="workspace">
+<div class="panel"><div class="sectiontop"><h2>Мої події</h2><button type="button" id="newEvent">+ Створити</button></div><div id="eventList"></div></div>
+<div class="panel">
+<div class="sectiontop"><h2 id="editorTitle">Нова подія</h2><span class="status">Чернетка</span></div>
+<form id="eventForm">
+<div class="field"><label for="name">Назва події</label><input id="name" required minlength="2" maxlength="160"></div>
+<div class="two"><div class="field"><label for="date">Дата</label><input id="date" type="date" required></div><div class="field"><label for="time">Час початку</label><input id="time" type="time" required></div></div>
+<div class="field"><label for="eventType">Тип події</label><input id="eventType" list="types" maxlength="60" placeholder="Наприклад: концерт" required><datalist id="types"><option>Концерт</option><option>Виставка</option><option>Зустріч</option><option>Майстер-клас</option><option>Лекція</option><option>Вистава</option><option>Фестиваль</option><option>Інше</option></datalist></div>
+<div class="field"><label for="description">Опис події</label><textarea id="description" maxlength="6000" placeholder="Що чекає на відвідувачів?"></textarea></div>
+<div class="field"><label for="access">Формат входу</label><select id="access"><option value="information">Вільний вхід без реєстрації</option><option value="free_registration">Безкоштовно за запрошенням</option><option value="paid_entry">Платний вхідний квиток</option></select></div>
+<div id="quotaBox" class="quota" hidden>
+<h3>Квоти відвідування</h3>
+<div class="three"><div class="field"><label for="total">Загальна місткість</label><input id="total" type="number" min="1" max="1000" step="1" value="100"></div><div class="field"><label for="localInvites">Запрошення майданчика</label><input id="localInvites" type="number" min="0" max="1000" step="1" value="0"></div><div class="field"><label for="localDistribution">Власне розповсюдження</label><input id="localDistribution" type="number" min="0" max="1000" step="1" value="0"></div></div>
+<div class="small muted">Квота Ваш Адмін</div><div class="total" id="vaQuota">100</div><p class="small muted">Загальна місткість мінус квоти майданчика.</p>
+<div id="priceField" class="field" hidden><label for="price">Ціна одного квитка, грн</label><input id="price" type="number" min="0.01" max="100000" step="0.01" value="10"></div>
+</div>
+<h3>Афіша</h3><div class="poster"><div id="posterEmpty" class="preview previewEmpty">Немає афіші</div><img id="posterImage" class="preview" alt="Афіша події" hidden><div><label for="poster">Завантажити зображення</label><input id="poster" type="file" accept="image/png,image/jpeg"><p class="small muted">PNG або JPG. Нове зображення буде збережено як PNG 300 × 400 без обрізання.</p></div></div>
+<div class="actions"><button id="save" type="submit">Зберегти чернетку</button></div><p id="formNote" class="note" role="status" hidden></p>
+<div class="studio"><h3>VA Studio</h3><p class="muted small">Відеоафіші та інтерактивні фони — окремі платні послуги, не потрібні для створення звичайної події.</p></div>
+</form>
+<p class="small muted">Тестовий кабінет: публікацію та продажі ще не підключено.</p>
+</div>
+</section>
+<section id="tab-accounting" class="panel" hidden><h2>Облік подій</h2><p class="muted">Дані чернеток. Реєстрації, продажі та контроль входу ще не підключено.</p><div class="accounting"><table><thead><tr><th>Подія</th><th>Місткість</th><th>Квота VA</th><th>Видано</th><th>Залишок квоти</th><th>Відвідали</th></tr></thead><tbody id="accountRows"></tbody></table></div></section>
+<section id="tab-venue" class="panel" hidden><h2>Мій майданчик</h2><dl class="details" id="venueDetails"></dl><p class="muted small">На тестовому етапі дані майданчика доступні для перегляду.</p></section>
+</section>
+</main>
+<script>
+'use strict';
+const SB='https://fhusjlkneckbvnrdhbil.supabase.co';
+const KEY='sb_publishable_nCCfptJOb8Lzy1uAwGBJzA_OJtDneTS';
+const API=SB+'/functions/v1/venue-ga-cabinet';
+const $=id=>document.getElementById(id);
+const errors={login_required:'Увійдіть повторно.',venue_access_denied:'Ваш обліковий запис не має доступу до тестового майданчика.',venue_unavailable:'Майданчик недоступний.',invalid_event:'Перевірте назву, тип, дату та час.',invalid_date:'Перевірте дату.',event_in_past:'Дата й час події мають бути в майбутньому.',invalid_quota:'Перевірте квоти. Для VA має залишитися щонайменше 1 квиток.',invalid_price:'Вкажіть коректну додатну ціну.',draft_not_found:'Чернетку не знайдено або її вже не можна редагувати.',draft_has_activity:'Чернетку не можна змінити після видачі квитків чи резервування.',poster_upload_failed:'Не вдалося завантажити афішу.',invalid_poster:'Недійсне зображення.',invalid_poster_size:'Афіша має бути PNG 300 × 400.',service_unavailable:'Сервіс тимчасово недоступний.'};
+const modes={information:'Вільний вхід',free_registration:'Безкоштовне запрошення',paid_entry:'Вхідний квиток'};
+let db,events=[],venue=null,editingId='',posterBlob=null,previewURL='',busy=false,readingPoster=false,posterCycle=0;
+function notice(id,msg='',kind=''){const el=$(id);el.textContent=msg;el.className='note '+kind;el.hidden=!msg;}
+function message(e){return errors[e?.message]||'Не вдалося виконати дію. Спробуйте ще раз.'}
+function make(tag,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=String(text);return el;}
+async function api(action,payload={},file=null){
+  const {data,error}=await db.auth.getSession();const token=data?.session?.access_token;
+  if(error||!token)throw Error('login_required');
+  const headers={'Authorization':'Bearer '+token,apikey:KEY};
+  let body;
+  if(file){body=new FormData();body.append('action','upload_poster');body.append('id',payload.id);body.append('poster',file,'poster.png');}
+  else{headers['Content-Type']='application/json';body=JSON.stringify({action,payload});}
+  const resp=await fetch(API,{method:'POST',headers,body});
+  const out=await resp.json().catch(()=>({ok:false,code:'service_unavailable'}));
+  if(!resp.ok||!out.ok)throw Error(out.code||'service_unavailable');return out;
+}
+function setBusy(value){busy=value;for(const el of $('eventForm').elements)el.disabled=value;$('newEvent').disabled=value;$('logout').disabled=value;document.querySelectorAll('.eventRow').forEach(el=>el.disabled=value);$('save').disabled=value||readingPoster;}
+function modeChanged(){
+  const mode=$('access').value;const requires=mode!=='information';
+  $('quotaBox').hidden=!requires;$('priceField').hidden=mode!=='paid_entry';
+  ['total','localInvites','localDistribution'].forEach(id=>$(id).required=requires);
+  $('price').required=mode==='paid_entry';
+  // Hidden inputs must not block form validation.
+  ['total','localInvites','localDistribution'].forEach(id=>$(id).disabled=busy||!requires);
+  $('price').disabled=busy||mode!=='paid_entry';
+  const q=Number($('total').value)-Number($('localInvites').value)-Number($('localDistribution').value);
+  $('vaQuota').textContent=Number.isInteger(q)?String(q):'—';$('vaQuota').style.color=q<1?'#a52d27':'';
+}
+function showPoster(url){
+  if(previewURL){URL.revokeObjectURL(previewURL);previewURL='';}
+  $('posterImage').hidden=!url;$('posterEmpty').hidden=!!url;
+  if(url)$('posterImage').src=url;else $('posterImage').removeAttribute('src');
+}
+function edit(item=null){
+  if(busy)return;
+  posterCycle++;readingPoster=false;editingId=item?.id||'';posterBlob=null;$('poster').value='';
+  $('editorTitle').textContent=item?'Редагування події':'Нова подія';
+  $('name').value=item?.name||'';$('date').value=item?.date||'';$('time').value=item?.time?.slice(0,5)||'18:00';
+  $('eventType').value=item?.event_type||'';$('description').value=item?.description||'';$('access').value=item?.access_mode||'information';
+  $('total').value=item?.total??100;$('localInvites').value=item?.local_invites??0;$('localDistribution').value=item?.local_distribution??0;$('price').value=item?.price??10;
+  showPoster(item?.poster_url||'');notice('formNote');modeChanged();renderEvents();$('save').disabled=false;
+}
+function renderEvents(){
+  const el=$('eventList');el.replaceChildren();
+  if(!events.length){el.append(make('p','Поки що немає подій. Створіть першу чернетку.'));return;}
+  for(const item of events){const b=make('button');b.type='button';b.className='eventRow'+(item.id===editingId?' selected':'');b.disabled=busy;b.append(make('strong',item.name),make('small',item.date+' • '+item.time+' • '+(modes[item.access_mode]||'Подія')),make('small','Чернетка'));b.onclick=()=>edit(item);el.append(b);}
+}
+function renderAccounting(){
+  const el=$('accountRows');el.replaceChildren();
+  for(const e of events){const row=make('tr');const a=e.access_mode==='information';for(const val of [e.name,e.total??'—',a?'—':e.va_quota,a?'—':e.issued,a?'—':Math.max(0,e.va_quota-e.issued),a?'—':e.checked_in])row.append(make('td',val));el.append(row);}
+  if(!events.length){const tr=make('tr');const td=make('td','Подій немає');td.colSpan=6;tr.append(td);el.append(tr);}
+}
+function renderVenue(){const el=$('venueDetails');el.replaceChildren();for(const [k,v] of [['Назва',venue.name],['Адреса',venue.address],['Телефон',venue.phone],['Email',venue.contact_email]])el.append(make('dt',k),make('dd',v||'Не вказано'));}
+async function refresh(){const out=await api('list');events=out.events;venue=out.venue;$('venueTitle').textContent=venue.name;renderEvents();renderAccounting();renderVenue();}
+async function enter(session){$('userLabel').textContent=session.user.email;await refresh();$('loginPanel').hidden=true;$('app').hidden=false;$('topActions').hidden=false;edit();}
+async function initial(){
+  if(!window.supabase){notice('loginNote','Не вдалося завантажити модуль входу. Оновіть сторінку.','error');$('loginBtn').disabled=true;return;}
+  db=window.supabase.createClient(SB,KEY,{auth:{persistSession:true,storage:sessionStorage,autoRefreshToken:true,detectSessionInUrl:false}});
+  const {data}=await db.auth.getSession();
+  if(data?.session){try{await enter(data.session);}catch(e){notice('loginNote',message(e),'error');}}
+}
+$('loginForm').onsubmit=async e=>{e.preventDefault();notice('loginNote');$('loginBtn').disabled=true;
+  try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('password').value='';if(error)throw Error('login_required');await enter(data.session);}
+  catch(e){notice('loginNote',e.message==='login_required'?'Перевірте email і пароль.':message(e),'error');}finally{$('loginBtn').disabled=false;}
+};
+$('logout').onclick=async()=>{if(busy)return;await db.auth.signOut({scope:'local'});location.reload();};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>{x.setAttribute('aria-selected',x===b?'true':'false');$('tab-'+x.dataset.tab).hidden=x!==b;});});
+$('newEvent').onclick=()=>edit();
+for(const id of ['access','total','localInvites','localDistribution'])$(id).addEventListener('input',modeChanged);
+$('poster').onchange=async()=>{
+  const file=$('poster').files[0];const cycle=++posterCycle;if(!file)return;readingPoster=true;$('save').disabled=true;posterBlob=null;
+  try{if(file.size>20*1024*1024)throw Error('invalid_poster');const img=await createImageBitmap(file);const c=document.createElement('canvas');c.width=300;c.height=400;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,300,400);
+    const s=Math.min(300/img.width,400/img.height),w=img.width*s,h=img.height*s;ctx.drawImage(img,(300-w)/2,(400-h)/2,w,h);img.close();
+    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(cycle!==posterCycle)return;if(!blob||blob.size>2*1024*1024)throw Error('invalid_poster');
+    posterBlob=blob;const url=URL.createObjectURL(blob);showPoster(url);previewURL=url;notice('formNote','Афіша підготовлена. Збережіть чернетку.');}
+  catch(e){if(cycle===posterCycle){notice('formNote','Не вдалося підготувати зображення. Оберіть PNG або JPG.','error');$('poster').value='';showPoster(events.find(x=>x.id===editingId)?.poster_url||'');}}
+  finally{if(cycle===posterCycle){readingPoster=false;$('save').disabled=busy;}}
+};
+$('eventForm').onsubmit=async e=>{
+  e.preventDefault();if(busy||readingPoster)return;notice('formNote');const access=$('access').value;
+  const payload={id:editingId||null,name:$('name').value,date:$('date').value,time:$('time').value,event_type:$('eventType').value,description:$('description').value,access_mode:access,
+    total:$('total').value,local_invites:$('localInvites').value,local_distribution:$('localDistribution').value,price:$('price').value};
+  if(access!=='information'&&Number(payload.total)-Number(payload.local_invites)-Number(payload.local_distribution)<1){notice('formNote',errors.invalid_quota,'error');return;}
+  setBusy(true);let saved=false,uploaded=false;
+  try{const result=await api('save_draft',payload);editingId=result.id;saved=true;$('editorTitle').textContent='Редагування події';
+    if(posterBlob){await api('upload_poster',{id:editingId},posterBlob);posterBlob=null;uploaded=true;$('poster').value='';}
+    await refresh();notice('formNote','Чернетку збережено'+(uploaded?', афішу завантажено.':'.'),'success');}
+  catch(err){if(saved){await refresh().catch(()=>{});notice('formNote',posterBlob?'Чернетку збережено. Афішу не завантажено: '+message(err)+' Повторіть збереження.':'Чернетку збережено. Не вдалося оновити список.','error');}
+    else notice('formNote',message(err),'error');}
+  finally{setBusy(false);modeChanged();renderEvents();}
+};
+initial().catch(()=>notice('loginNote','Не вдалося відкрити кабінет. Оновіть сторінку.','error'));
+</script>
+</body>
+</html>
