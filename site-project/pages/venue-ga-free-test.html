@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Тестова реєстрація — Ваш Адмін</title>
+<style>
+:root{font:15px system-ui,-apple-system,"Segoe UI",sans-serif;color:#142139;background:#edf1f7}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}main{max-width:860px;margin:auto;padding:24px 16px 48px}header{background:linear-gradient(120deg,#142641,#1c3779);border-radius:16px;padding:24px;color:white;margin:15px 0 20px}h1{font-size:clamp(23px,4vw,30px);margin:8px 0}h2{font-size:20px;margin:0 0 14px}p{line-height:1.5}.muted{font-size:.9rem;color:#637285}.brand{font-size:.78rem;letter-spacing:.08em;color:#d3dff4;font-weight:700}.alert{background:#fff2d8;border:1px solid #e5c681;padding:13px;border-radius:10px;color:#744b09;margin:12px 0}.note{padding:13px;margin:12px 0;border-radius:10px;background:#e8f0ff;color:#264572}.error{background:#ffebe8;color:#92261e}.success{background:#e5f6eb;color:#146034}.panel{background:white;border:1px solid #dce3ed;border-radius:15px;padding:22px;box-shadow:0 5px 22px #17294a0a}.hero{display:grid;grid-template-columns:120px 1fr;gap:20px;align-items:center}.poster{width:120px;aspect-ratio:3/4;object-fit:contain;border-radius:8px;background:#e7edf4}.details{line-height:1.5;color:#4b6380}.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:block;font-size:.86rem;font-weight:650;margin:12px 0 6px}input,button{font:inherit}input:not([type=checkbox]){width:100%;padding:12px;border:1px solid #d3ddeb;border-radius:8px;color:#142139}button,a.back{background:#215bd5;color:white;padding:12px 18px;border:0;border-radius:9px;cursor:pointer;font-weight:650;text-decoration:none;display:inline-block}button.secondary,a.back{background:#e6edf8;color:#224570}button:disabled{opacity:.48;cursor:not-allowed}.total{background:#edf4ff;border:1px solid #d0e1ff;border-radius:10px;padding:14px;margin:18px 0}.sum{font-size:1.6rem;font-weight:800;color:#215bd5}.confirm{display:flex;gap:10px;align-items:flex-start;font-weight:500;line-height:1.5}.confirm input{margin-top:4px;flex:none}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+@media(max-width:560px){.row{grid-template-columns:1fr}.hero{grid-template-columns:90px 1fr}.poster{width:90px}.panel{padding:16px}}
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.0"></script></head>
+<body><main><a class="back" href="./venue-cabinet-pilot.html">← До кабінету</a>
+<header><div class="brand">ВАШ АДМІН • ЗАКРИТИЙ ТЕСТ</div><h1 id="eventName">Тестова реєстрація</h1><p id="eventDate"></p></header>
+<div class="alert">Закритий тест для адміністратора майданчика. Запрошення безкоштовні. Для відвідувачів публічну реєстрацію ще не відкрито.</div>
+<div id="notice" class="note" role="status">Перевірка доступу…</div>
+<section id="orderPanel" class="panel" hidden>
+<div class="hero"><img class="poster" id="poster" alt="Афіша" hidden><div><h2>Запрошення</h2><div class="details">Вільна розсадка • Безкоштовно</div><p class="muted">Доступно у квоті VA: <b id="available"></b></p></div></div>
+<form id="orderForm"><label for="qty">Кількість запрошень</label><input id="qty" type="number" min="1" max="12" step="1" value="1" required>
+<div class="row"><div><label for="name">Ім'я</label><input id="name" maxlength="120" minlength="2" autocomplete="name" required></div><div><label for="email">Email для запрошень</label><input id="email" type="email" maxlength="254" autocomplete="email" required></div></div>
+<div class="total"><div class="sum" style="color:#16834a">Безкоштовно</div><div class="muted">Кожне запрошення дає право на один вхід. PDF з QR-кодами надійде на email.</div></div>
+<p class="muted">Email потрібен для отримання запрошень, а не для автоматичної підписки на розсилку.</p>
+<div class="actions"><button id="register" type="submit">Зареєструватися</button></div></form></section>
+<section id="result" class="panel" hidden><h2>Стан реєстрації</h2><p id="orderNumber"></p><div id="orderState" class="note" role="status"></div><p class="muted">Запрошення надають право на одноразовий вхід.</p><button type="button" class="secondary" id="check">Перевірити доставку</button></section>
+</main><script>
+'use strict';
+const SB='https://fhusjlkneckbvnrdhbil.supabase.co',KEY='sb_publishable_nCCfptJOb8Lzy1uAwGBJzA_OJtDneTS';
+const API=SB+'/functions/v1/venue-ga-free-test',params=new URLSearchParams(location.search),seance=params.get('seance')||'';
+const $=id=>document.getElementById(id), storageKey='va:ga:city:free-test:'+seance;
+let db,quote,pending,busy=false;
+const messages={login_required:'Увійдіть через кабінет майданчика.',venue_access_denied:'Немає доступу до закритого тесту.',event_not_available:'Подія не опублікована, вже почалася або не має безкоштовних запрошень.',quota_exhausted:'Недостатньо вільних запрошень.',invalid_registration:'Перевірте ім’я, email та кількість.',already_registered:'Цей email вже зареєстровано на подію.',order_unavailable:'Реєстрацію не знайдено.',request_conflict:'Параметри не збігаються з початковим запитом.',service_unavailable:'Сервіс тимчасово недоступний.'};
+function notice(m='',kind=''){const el=$('notice');el.textContent=m;el.className='note '+kind;el.hidden=!m;}
+async function api(action,extra={}){
+ const {data,error}=await db.auth.getSession();if(error||!data?.session?.access_token)throw Error('login_required');
+ const resp=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action,seance_id:seance,...extra})});
+ const out=await resp.json().catch(()=>({ok:false,code:'service_unavailable'}));if(!resp.ok||!out.ok){const e=Error(out.code||'service_unavailable');e.definitive=['venue_access_denied','event_not_available','quota_exhausted','invalid_registration','invalid_request','already_registered','login_required','quota_configuration_invalid'].includes(e.message);throw e;}return out;
+}
+function showResult(out){
+ $('result').hidden=false;$('orderPanel').hidden=true;$('orderNumber').textContent=out.order_id+' • Запрошень: '+out.quantity;
+ const state=$('orderState');state.className='note '+(out.delivery==='sent'?'success':'');state.textContent=out.delivery==='sent'?'Реєстрацію підтверджено. Запрошення надіслано на ваш email.':'Реєстрацію підтверджено. Доставка ще не завершилась. Натисніть «Перевірити доставку» — нові запрошення не створюватимуться.';
+ $('check').hidden=out.delivery==='sent';notice('');
+}
+async function result(){
+ if(!pending)return;$('result').hidden=false;$('check').disabled=true;
+ try{const r=await api('result',{request_id:pending.request_id,proof:pending.proof});showResult(r);}
+ catch(e){$('orderState').textContent=messages[e.message]||messages.service_unavailable;
+   // If the service has not committed the first request, the same UUID
+   // and proof can safely be submitted again with the original details.
+   if(e.message==='order_unavailable'){await loadQuote();if(quote){$('qty').value=pending.quantity;$('qty').max=String(Math.max(pending.quantity,Number($('qty').max)));$('qty').disabled=true;notice('Реєстрацію не знайдено. За потреби повторіть початковий запит з тими самими даними.');}}
+ }
+ finally{$('check').disabled=false;}
+}
+async function loadQuote(){
+ try{quote=await api('quote');$('eventName').textContent=quote.name;$('eventDate').textContent=quote.date+' • '+quote.time;$('available').textContent=quote.available;
+   const url=quote.poster_url;if(typeof url==='string'&&url.startsWith(SB+'/storage/v1/object/public/posters/ga-cabinet/va-city-cabinet-pilot/'+seance+'/')){$('poster').src=url;$('poster').hidden=false;}
+   $('qty').max=String(Math.min(12,quote.available));$('register').disabled=quote.available<1;$('orderPanel').hidden=false;notice(quote.available<1?'Вільних запрошень наразі немає.':'');
+ }catch(e){notice(messages[e.message]||messages.service_unavailable,'error');}
+}
+async function start(){
+ if(!/^ga-city-[0-9a-f-]{36}$/.test(seance)||!window.supabase){notice('Некоректне посилання або модуль входу не завантажився.','error');return;}
+ db=window.supabase.createClient(SB,KEY,{auth:{persistSession:true,storage:sessionStorage,autoRefreshToken:true,detectSessionInUrl:false}});
+ const {data}=await db.auth.getSession();if(!data?.session){notice(messages.login_required,'error');return;}
+ $('email').value=data.session.user.email||'';
+ try{pending=JSON.parse(sessionStorage.getItem(storageKey)||'null');}catch{pending=null;}
+ if(pending){await result();return;}await loadQuote();
+}
+$('check').onclick=()=>result();
+$('orderForm').onsubmit=async e=>{
+ e.preventDefault();if(busy||!quote)return;
+ const qty=Number($('qty').value);if(!Number.isInteger(qty)||qty<1||qty>12||(!pending&&qty>quote.available))return;
+ busy=true;$('register').disabled=true;
+ if(!pending){pending={request_id:crypto.randomUUID(),proof:Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join(''),quantity:qty};sessionStorage.setItem(storageKey,JSON.stringify(pending));}
+ if(qty!==pending.quantity){notice('Кількість має відповідати першій спробі реєстрації.','error');busy=false;$('register').disabled=false;return;}
+ notice('Реєструємо запрошення…');
+ try{const out=await api('register',{...pending,buyer_name:$('name').value,buyer_email:$('email').value});showResult(out);}
+ catch(err){if(err.definitive){sessionStorage.removeItem(storageKey);pending=null;$('qty').disabled=false;}notice(messages[err.message]||messages.service_unavailable,'error');}
+ finally{busy=false;$('register').disabled=false;}
+};
+start().catch(()=>notice(messages.service_unavailable,'error'));
+</script></body></html>
