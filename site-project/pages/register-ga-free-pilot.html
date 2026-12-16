@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ваш Адмін — безкоштовне запрошення</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf1f7;color:#17243b;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:40px auto;padding:0 20px}
+header{background:linear-gradient(125deg,#101e35,#1c3577);color:white;border-radius:20px;padding:28px 32px;box-shadow:0 12px 30px #13254c19}
+header small{font-size:12px;letter-spacing:.11em;color:#cbd6ea;font-weight:700}h1{font-size:clamp(24px,4vw,34px);line-height:1.15;margin:8px 0 10px}header p{margin:0;color:#e4e9f5}
+.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(220px,1fr);gap:18px;margin-top:18px}
+.card{background:#fff;border-radius:18px;padding:24px;box-shadow:0 8px 28px #1527470c}
+h2{font-size:21px;margin:0 0 14px}label{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}
+input{width:100%;border:1px solid #cad5e3;background:#f9fbfd;padding:12px;border-radius:10px;font:inherit;color:#14233a}input:focus{outline:2px solid #2762d3;outline-offset:1px}
+.qty{display:flex;gap:16px;align-items:center}.qty output{font-size:22px;font-weight:700;min-width:28px;text-align:center}
+button{border:0;border-radius:10px;padding:12px 15px;font:inherit;font-weight:700;cursor:pointer;background:#2460ce;color:#fff}
+button:disabled{cursor:not-allowed;background:#dce4f0;color:#79859a}
+#submit{width:100%;margin-top:20px;background:#0c9846}#submit:disabled{background:#dce4f0;color:#79859a}
+.qty button{width:48px;font-size:22px;padding:5px 0}.price{font-size:24px;font-weight:800;color:#119444}
+.muted{color:#657287;font-size:13px}.line{border-top:1px solid #e0e6ef;margin:14px 0;padding-top:14px}
+.notice{padding:13px;border-radius:10px;background:#edf4ff;color:#1d416e;margin:12px 0}.notice.error{background:#fff0ee;color:#94342b}.notice.success{background:#e9f8ef;color:#176b39}
+#message:empty{display:none}@media(max-width:720px){main{margin:20px auto;padding:0 12px}header{padding:24px}.layout{grid-template-columns:1fr}.card{padding:20px}}
+</style>
+</head>
+<body><main>
+<header><small>ВАШ АДМІН · РЕЄСТРАЦІЯ</small><h1 id="event">Безкоштовне запрошення</h1><p id="datetime">Завантаження події…</p></header>
+<div class="layout">
+<section class="card">
+<h2>Реєстрація на подію</h2>
+<p class="muted">Вільна розсадка. Запрошення з QR-кодом надійде на email.</p>
+<form id="form">
+<label>Кількість запрошень</label>
+<div class="qty"><button id="minus" type="button" aria-label="Зменшити кількість">−</button><output id="quantity">1</output><button id="plus" type="button" aria-label="Збільшити кількість">+</button></div>
+<label for="name">Ім’я</label><input id="name" type="text" required minlength="2" maxlength="120" autocomplete="name">
+<label for="email">Email</label><input id="email" type="email" required maxlength="254" autocomplete="email">
+<label for="code">Код доступу до тесту</label><input id="code" type="password" required autocomplete="off" maxlength="256">
+<p class="muted">Тестова подія. Email потрібен для отримання запрошення, не для автоматичної підписки на розсилку.</p>
+<div id="message" role="status" aria-live="polite" class="notice"></div>
+<button id="submit" type="submit" disabled>Зареєструватися</button>
+</form>
+</section>
+<aside class="card">
+<h2>Запрошення</h2>
+<div class="price">Безкоштовно</div><div class="line">Доступно: <strong id="remaining">—</strong></div>
+<div>У вашій реєстрації: <strong id="summary">1</strong></div>
+<p class="muted">Кожне запрошення дає право на один вхід.</p></aside>
+</div></main>
+<script>
+"use strict";
+const API="https://fhusjlkneckbvnrdhbil.supabase.co/functions/v1/register-ga-free";
+const SEANCE="va-ga-free-pilot-01";
+const $=id=>document.getElementById(id);
+const reqKey="va:ga-free:pilot:request:"+SEANCE;
+let available=0, qty=1, busy=false, committed=false, delivered=false;
+let requestId=crypto.randomUUID(), retryPayload=null;
+try{const previous=JSON.parse(sessionStorage.getItem(reqKey)||"null");if(previous&&previous.requestId){requestId=previous.requestId;retryPayload=previous.payload||null;if(retryPayload){$("name").value=retryPayload.name;$("email").value=retryPayload.email;qty=retryPayload.quantity;committed=true}}}catch{}
+function sync(){
+  $("quantity").textContent=qty;$("summary").textContent=qty;$("remaining").textContent=available;
+  $("minus").disabled=busy||committed||qty<=1;
+  $("plus").disabled=busy||committed||qty>=Math.min(3,available);
+  $("submit").disabled=busy||delivered||(!committed&&(available<1||qty>available));
+  $("name").readOnly=committed;$("email").readOnly=committed;
+  $("submit").textContent=delivered?"Зареєстровано":busy?"Зачекайте…":committed?"Повторити надсилання":"Зареєструватися";
+}
+function message(text,kind=""){const n=$("message");n.textContent=text;n.className="notice "+kind;}
+async function call(action,payload={}){
+ const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,seance_id:SEANCE,...payload})});
+ return await response.json();
+}
+async function refresh(){
+ try{const s=await call("status");
+  if(s.ok){$("event").textContent=s.name;$("datetime").textContent=s.date+" · "+s.time;available=s.available;if(!committed)qty=Math.max(1,Math.min(qty,available));}
+  else{available=0;$("datetime").textContent="Реєстрація наразі недоступна."}
+ }catch{available=0;$("datetime").textContent="Не вдалося завантажити подію."}
+ sync();
+}
+$("minus").onclick=()=>{if(!busy&&!committed&&qty>1){qty--;sync();}};
+$("plus").onclick=()=>{if(!busy&&!committed&&qty<Math.min(3,available)){qty++;sync();}};
+const errors={pilot_code_invalid:"Невірний код тестового доступу.",already_registered:"На цей email вже оформлено запрошення.",quota_exhausted:"Недостатньо вільних запрошень.",registration_closed:"Реєстрацію закрито.",invalid_registration:"Перевірте введені дані.",request_conflict:"Дані повторної реєстрації не збігаються."};
+$("form").addEventListener("submit",async ev=>{
+ ev.preventDefault();if(busy||delivered)return;
+ const payload=retryPayload||{name:$("name").value.trim(),email:$("email").value.trim(),quantity:qty};
+ busy=true;sync();message("Обробляємо реєстрацію…");
+ // Preserve the request ID before the network call: an unknown response must
+ // not make the browser allocate a second registration on retry.
+ try{sessionStorage.setItem(reqKey,JSON.stringify({requestId,payload}));}catch{}
+ try{
+   const result=await call("register",{...payload,request_id:requestId,pilot_code:$("code").value});
+   if(result.ok&&result.registered){
+     committed=true;retryPayload=payload;
+     if(result.delivery==="sent"){
+       delivered=true;try{sessionStorage.removeItem(reqKey)}catch{}
+       message("Реєстрацію підтверджено. Запрошення надіслано на ваш email.","success");
+     }else message("Запрошення оформлено. Надсилання ще не завершено. Повторіть надсилання — нові запрошення не створяться.","error");
+   }else{
+     message(errors[result.code]||"Реєстрацію не завершено. Спробуйте ще раз.","error");
+     if(!committed && ["pilot_code_invalid","already_registered","quota_exhausted","registration_closed","invalid_registration"].includes(result.code)){
+       // Explicit pre-issue rejections permit corrections.
+       try{sessionStorage.removeItem(reqKey)}catch{}
+       retryPayload=null;
+     }else{
+       // An unavailable/unknown result could follow a committed transaction.
+       committed=true;retryPayload=payload;
+     }
+   }
+ }catch{
+   committed=true;retryPayload=payload;
+   message("Відповідь не отримано. Повторіть надсилання з тим самим запитом.","error");
+ }finally{busy=false;await refresh();}
+});
+sync();refresh();setInterval(()=>{if(!busy&&!delivered)refresh()},15000);
+</script></body></html>
