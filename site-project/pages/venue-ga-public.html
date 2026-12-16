@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Ваш Адмін — оформлення квитків</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#edf1f7;color:#142139;font-size:16px}*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:0 auto;padding:24px 18px 50px}header{background:linear-gradient(125deg,#13253e,#1b326d);color:white;border-radius:18px;padding:26px 24px;margin:17px 0}.brand{font-size:.78rem;font-weight:800;letter-spacing:.10em;color:#c9dfff}h1{font-size:clamp(23px,4vw,32px);margin:9px 0}h2{font-size:1.25rem;margin:0 0 14px}.panel{background:white;border:1px solid #dce3ed;border-radius:15px;padding:22px;margin:14px 0}.summary{display:flex;gap:16px;align-items:center}.poster{width:100px;aspect-ratio:3/4;object-fit:contain;border-radius:6px;background:#e7edf4}.muted{color:#62748c;font-size:.89rem}.price{font-size:1.45rem;font-weight:800;color:#215bd5}.price.free{color:#15803d}button,input,a{font:inherit}label{display:block;font-size:.9rem;font-weight:650;margin:14px 0 6px}input:not([type=checkbox]){display:block;width:100%;padding:12px;border:1px solid #ccd7e4;border-radius:9px;background:#fff;color:#142139}input:disabled{background:#edf1f7}button{border:0;border-radius:9px;background:#215bd5;color:white;font-weight:700;padding:12px 15px;cursor:pointer;margin:10px 0 0}button.secondary{background:#e3edf9;color:#173d72}button:disabled{opacity:.55;cursor:default}.note{padding:12px 14px;border-radius:9px;background:#edf4ff;color:#264572;overflow-wrap:anywhere}.note.error{background:#ffebe8;color:#92261e}.note.success{background:#e3f5ea;color:#146034}.warn{background:#fff4d9;color:#76510d;border:1px solid #efd28b;padding:12px 14px;border-radius:9px}.check{display:flex;align-items:start;gap:9px;font-weight:500}.check input{margin:4px 0 0}.return{color:#215bd5;text-decoration:none;font-weight:700}#total{margin:15px 0;background:#edf4ff;padding:14px;border:1px solid #d0e1ff;border-radius:9px}[hidden]{display:none!important}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #93baff;outline-offset:2px}
+</style></head><body><main>
+<a id="back" class="return" href="./venue-showcase-pilot.html">← До афіші</a>
+<header><div class="brand">ВАШ АДМІН</div><h1 id="name">Оформлення квитків</h1><div id="datetime"></div></header>
+<p id="notice" class="note" role="status">Завантаження…</p>
+<section id="checkout" class="panel" hidden>
+<div class="summary"><img id="poster" class="poster" alt="Афіша події" hidden><div><h2 id="mode"></h2><div id="price" class="price"></div><p class="muted" id="available"></p><p class="muted">Вільна розсадка</p></div></div>
+<form id="form" autocomplete="on">
+<label for="quantity">Кількість</label><input id="quantity" type="number" min="1" max="12" step="1" value="1" required>
+<label for="buyerName">Ім’я</label><input id="buyerName" autocomplete="name" minlength="2" maxlength="120" required>
+<label for="email">Email для PDF</label><input id="email" type="email" autocomplete="email" maxlength="254" required>
+<p class="muted">Підтвердіть email. Він використовується для оформлення та доставки квитків, а не для автоматичної підписки.</p>
+<button id="sendCode" type="button">Надіслати код на email</button>
+<div id="verification" hidden><label for="code">8-значний код з листа</label><input id="code" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" pattern="[0-9]{8}"><button id="verify" type="button">Підтвердити email</button></div><button id="resetCode" class="secondary" type="button" hidden>Інший email / новий код</button>
+<p id="verified" class="note success" hidden>Email підтверджено.</p>
+<div id="total" hidden><div>До сплати</div><div class="price" id="amount"></div><p class="muted">Квитки резервуються на 15 хвилин перед переходом до LiqPay.</p></div>
+<label id="consentRow" class="check" hidden><input type="checkbox" id="consent"> <span>Я розумію, що оплата справжня, та погоджуюсь перейти до LiqPay.</span></label>
+<button id="submit" type="submit" hidden></button>
+</form>
+</section>
+<section id="result" class="panel" hidden><h2 id="resultTitle">Стан замовлення</h2><p id="order"></p><p id="resultText" class="note" role="status"></p><button id="refresh" type="button" class="secondary">Оновити стан</button><button id="retry" type="button" class="secondary" hidden></button><button id="newRequest" type="button" class="secondary" hidden>Нове оформлення</button><p class="muted">Не створюйте нове замовлення, якщо попереднє ще обробляється.</p></section>
+</main><script>
+'use strict';
+const SB='https://fhusjlkneckbvnrdhbil.supabase.co',KEY='sb_publishable_nCCfptJOb8Lzy1uAwGBJzA_OJtDneTS';
+const params=new URLSearchParams(location.search),seance=params.get('seance')||'',kind=params.get('kind')||'',paid=kind==='paid',storeKey='va-public-v1:'+seance+':'+kind;
+const $=id=>document.getElementById(id);
+const messages={event_not_available:'Оформлення для цієї події закрито.',quota_exhausted:'Доступних квитків недостатньо.',email_rate_limited:'Забагато запитів. Зачекайте щонайменше хвилину та спробуйте пізніше.',wrong_code:'Неправильний код.',code_expired:'Код прострочений або вичерпано спроби. Запросіть новий код.',email_unavailable:'Не вдалося надіслати код. Спробуйте пізніше.',email_verification_required:'Потрібне нове підтвердження email.',already_registered:'На цей email вже оформлено запрошення на подію.',existing_hold:'На цей email вже є активне резервування. Дочекайтеся його завершення або поверніться до попереднього замовлення.',hold_expired_or_conflict:'Час резервування минув або квитки недоступні. Не сплачуйте повторно без перевірки стану.',online_sales_disabled:'Онлайн-продаж тимчасово призупинено.',payment_unavailable:'Оплата тимчасово недоступна.',order_unavailable:'Замовлення ще не знайдено.',order_not_payable:'Замовлення вже не очікує оплати.',invalid_buyer:'Перевірте ім’я, email та кількість.',request_conflict:'Не вдалося підтвердити дані замовлення.',service_unavailable:'Сервіс тимчасово недоступний. Спробуйте ще раз.'};
+let quote=null,challenge=null,confirmed=false,busy=false,pending=null,proof=null;
+const newProof=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+const money=n=>Number(n).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2})+' грн';
+function note(id,msg='',cls=''){const el=$(id);el.hidden=!msg;el.textContent=msg;el.className='note'+(cls?' '+cls:'');}
+async function api(action,extra={}){
+ const response=await fetch(SB+'/functions/v1/venue-ga-public',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action,seance_id:seance,kind,...extra})});
+ const r=await response.json().catch(()=>({ok:false,code:'service_unavailable'}));
+ if(!response.ok||!r.ok){const e=Error(messages[r.code]||messages.service_unavailable);e.code=r.code||'service_unavailable';throw e;}return r;
+}
+function setBusy(v){busy=v;['quantity','buyerName','email','sendCode','verify','resetCode','submit','refresh','retry','consent','newRequest'].forEach(id=>$(id).disabled=v||((id==='email'||id==='sendCode')&&Boolean(challenge)));$('code').disabled=v;}
+function update(){if(quote&&paid)$('amount').textContent=money(quote.price*Number($('quantity').value||0));}
+function stage(){ $('verification').hidden=!challenge||confirmed;$('resetCode').hidden=!challenge;$('verified').hidden=!confirmed;$('submit').hidden=!confirmed;$('consentRow').hidden=!paid||!confirmed;$('sendCode').hidden=Boolean(challenge);setBusy(busy);}
+function savePending(p){sessionStorage.setItem(storeKey,JSON.stringify(p));pending=p;}
+function showResult(message='',cls=''){ $('newRequest').hidden=true;$('checkout').hidden=true;$('result').hidden=false;note('notice');note('resultText',message,cls);}
+function retryButton(label){$('retry').hidden=!label;$('retry').textContent=label||'';}
+function showFree(r){
+ showResult(r.delivery==='sent'?'Реєстрацію підтверджено. Запрошення надіслано на ваш email.':'Реєстрацію підтверджено. Запрошення готуються до відправлення.',r.delivery==='sent'?'success':'');
+ $('order').textContent=r.order_id+' · Запрошень: '+r.quantity;retryButton('');
+ $('newRequest').hidden=r.delivery!=='sent';
+ if(r.delivery==='sent'&&pending?.data){delete pending.data;savePending(pending);}
+}
+async function checkResult(){
+ if(!pending||busy)return;setBusy(true);showResult('Перевіряємо стан…');retryButton('');
+ try{
+  const r=await api('result',{request_id:pending.request_id,proof:pending.proof,challenge_id:pending.challenge_id});
+  if(!paid){showFree(r);return;}
+  $('order').textContent=r.order_id;
+  if(r.status==='paid'){$('newRequest').hidden=false;note('resultText','Оплату підтверджено. Квитки випущено.','success');if(pending.data){delete pending.data;savePending(pending);}}
+  else if(r.status==='payment_review'){note('resultText','Платіж потребує перевірки. Не сплачуйте повторно.','error');}
+  else if(r.status==='created'){note('resultText','Оплату ще не підтверджено. Якщо оплатили, зачекайте та оновіть стан.');if(pending.data)retryButton('Повернутися до оплати цього замовлення');}
+  else note('resultText','Стан замовлення: '+String(r.status)+'. Не сплачуйте повторно без перевірки.');
+ }catch(e){note('resultText',e.message,'error');if(e.code==='order_unavailable'&&pending.data)retryButton('Повторити той самий запит');}
+ finally{setBusy(false);}
+}
+function goPay(r){
+ const f=document.createElement('form');f.method='POST';f.action='https://www.liqpay.ua/api/3/checkout';
+ for(const key of ['data','signature']){const el=document.createElement('input');el.type='hidden';el.name=key;el.value=r[key];f.append(el);}
+ document.body.append(f);f.submit();
+}
+async function finish(){
+ if(!pending?.data||busy)return;
+ setBusy(true);showResult('Оформлення…');retryButton('');
+ try{const r=await api(paid?'prepare':'register',{...pending.data,request_id:pending.request_id,proof:pending.proof,challenge_id:pending.challenge_id});
+ if(paid){$('order').textContent=r.order_id;note('resultText','Перехід до LiqPay…');goPay(r);}else showFree(r);
+ }catch(e){
+ note('resultText',e.message,'error');
+ const known=new Set(['event_not_available','quota_exhausted','email_verification_required','already_registered','existing_hold','invalid_buyer','online_sales_disabled','payment_unavailable']);
+ // Known pre-creation rejection for the FIRST request may be restarted.
+ // A retry with uncertain previous outcome must retain the proof.
+ if(known.has(e.code)&&pending.firstAttempt===true){
+   sessionStorage.removeItem(storeKey);pending=null;$('result').hidden=true;$('checkout').hidden=false;note('notice',e.message,'error');
+   if(e.code==='email_verification_required'){challenge=null;confirmed=false;stage();}
+ }else if(pending?.data)retryButton('Повторити той самий запит');
+ }finally{if(pending){pending.firstAttempt=false;savePending(pending);}setBusy(false);}
+}
+$('sendCode').onclick=async()=>{
+ if(busy||!$('email').reportValidity())return;
+ setBusy(true);note('notice','Надсилаємо код…');
+ try{proof=newProof();const r=await api('start',{proof,buyer_email:$('email').value});challenge=r.challenge_id;confirmed=false;note('notice','Перевірте пошту та введіть код.');}
+ catch(e){note('notice',e.message,'error');}finally{setBusy(false);stage();}
+};
+$('verify').onclick=async()=>{
+ if(busy||!/^\d{8}$/.test($('code').value)){note('notice','Введіть 8 цифр з листа.','error');return;}
+ setBusy(true);
+ try{await api('verify',{proof,challenge_id:challenge,buyer_email:$('email').value,code:$('code').value});confirmed=true;note('notice');}
+ catch(e){note('notice',e.message,'error');}finally{setBusy(false);stage();}
+};
+$('resetCode').onclick=()=>{challenge=null;confirmed=false;$('code').value='';note('notice');stage();};
+$('quantity').oninput=update;
+$('form').onsubmit=async e=>{
+ e.preventDefault();if(busy||!confirmed||!$('form').reportValidity())return;
+ if(paid&&!$('consent').checked){note('notice','Підтвердьте згоду на справжню оплату.','error');return;}
+ const data={quantity:Number($('quantity').value),buyer_name:$('buyerName').value.trim(),buyer_email:$('email').value.trim(),confirm_real_payment:paid};
+ try{savePending({request_id:crypto.randomUUID(),proof,challenge_id:challenge,data,firstAttempt:true});}catch{note('notice','Браузер не дозволяє зберегти стан замовлення. Увімкніть збереження даних для цієї вкладки.','error');return;}
+ await finish();
+};
+$('newRequest').onclick=()=>{if(busy)return;sessionStorage.removeItem(storeKey);location.href='./venue-ga-public.html?kind='+encodeURIComponent(kind)+'&seance='+encodeURIComponent(seance);};
+$('refresh').onclick=checkResult;$('retry').onclick=()=>{if(paid&&!confirm('Продовжити оформлення цього самого замовлення? Якщо ви вже оплатили, натисніть «Скасувати» та оновіть стан.'))return;finish();};
+async function init(){
+ if(!/^ga-city-[0-9a-f-]{36}$/.test(seance)||!['paid','free'].includes(kind)){note('notice','Невірне посилання на подію.','error');return;}
+ $('back').href='./venue-showcase-pilot.html#'+encodeURIComponent(seance);
+ $('resultTitle').textContent=paid?'Стан замовлення':'Стан реєстрації';
+ try{pending=JSON.parse(sessionStorage.getItem(storeKey)||'null');}catch{}
+ if(pending){pending.firstAttempt=false;await checkResult();return;}
+ if(params.has('returned')){showResult('Не вдалося відновити стан замовлення в цій вкладці. Перевірте лист на email. Не сплачуйте повторно.','error');$('refresh').hidden=true;return;}
+ try{
+ quote=await api('quote');$('name').textContent=quote.name;$('datetime').textContent=quote.date+' • '+quote.time;$('mode').textContent=paid?'Вхідний квиток':'Безкоштовне запрошення';$('price').textContent=paid?money(quote.price):'Безкоштовно';$('price').classList.toggle('free',!paid);$('available').textContent='Доступно: '+quote.available;
+ if(typeof quote.poster_url==='string'&&quote.poster_url.startsWith(SB+'/storage/v1/object/public/posters/ga-cabinet/va-city-cabinet-pilot/'+seance+'/')){$('poster').src=quote.poster_url;$('poster').hidden=false;$('poster').onerror=()=>{$('poster').hidden=true;};}
+ if(Number(quote.available)<=0){note('notice','Доступних квитків наразі немає.');return;}
+ $('quantity').max=Math.min(paid?12:3,Number(quote.available));$('submit').textContent=paid?'Перейти до оплати':'Зареєструватися';$('total').hidden=!paid;update();$('checkout').hidden=false;if(paid)note('notice','Тестова подія. Оплата через LiqPay справжня.');else note('notice');stage();
+ }catch(e){note('notice',e.message,'error');}
+}
+init();
+</script></body></html>

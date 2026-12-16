@@ -56,11 +56,11 @@ label{display:block;font-size:.87rem;font-weight:650;color:#293e5c;margin:0 0 6p
 <div id="publishPanel" class="publishing" hidden>
 <h3>Публічна вітрина</h3><p class="small muted" id="publishHelp"></p>
 <div class="actions"><button id="publish" type="button">Опублікувати на вітрині</button><button id="unpublish" type="button" class="secondary" hidden>Зняти з вітрини</button><a class="showcase-link" id="viewEvent" href="./venue-showcase-pilot.html" target="_blank" rel="noopener" hidden>Переглянути подію ↗</a><a class="showcase-link" id="paidTest" href="./venue-ga-paid-test.html" hidden>Закритий тест оплати →</a><a class="showcase-link" id="freeTest" href="./venue-ga-free-test.html" hidden>Закритий тест реєстрації →</a></div>
-<p id="publishNote" class="note" role="status" hidden></p></div>
+<div id="publicControls" hidden><p class="muted" id="publicState"></p><div class="actions"><button id="openPublic" type="button">Відкрити доступ відвідувачам</button><button id="closePublic" class="secondary" type="button" hidden>Закрити доступ відвідувачам</button></div></div><p id="publishNote" class="note" role="status" hidden></p></div>
 <p class="small muted">Публічний продаж та реєстрацію не відкрито. Покупка і реєстрація доступні лише адміністратору в закритих тестах.</p>
 </div>
 </section>
-<section id="tab-accounting" class="panel" hidden><h2>Облік подій</h2><p class="muted">Залишок квоти = квота VA мінус видані квитки (активні HOLD тут не віднімаються). Доступні закриті тести платної покупки та безкоштовної реєстрації.</p><div class="accounting"><table><thead><tr><th>Подія</th><th>Вітрина</th><th>Місткість</th><th>Квота VA</th><th>Видано</th><th>Залишок квоти</th><th>Відвідали</th></tr></thead><tbody id="accountRows"></tbody></table></div></section>
+<section id="tab-accounting" class="panel" hidden><h2>Облік подій</h2><p class="muted">Залишок квоти = квота VA мінус видані квитки (активні HOLD тут не віднімаються). Публічний доступ відкривається окремо для кожної події.</p><div class="accounting"><table><thead><tr><th>Подія</th><th>Вітрина</th><th>Продаж / реєстрація</th><th>Місткість</th><th>Квота VA</th><th>Видано</th><th>Залишок квоти</th><th>Відвідали</th></tr></thead><tbody id="accountRows"></tbody></table></div></section>
 <section id="tab-venue" class="panel" hidden><h2>Мій майданчик</h2><dl class="details" id="venueDetails"></dl><p class="muted small">На тестовому етапі дані майданчика доступні для перегляду.</p></section>
 </section>
 </main>
@@ -89,15 +89,23 @@ async function api(action,payload={},file=null){
 }
 function isPublished(){return !!events.find(x=>x.id===editingId)?.showcase_published_at;}
 function syncPublish(){
-  const live=isPublished();
+  const item=events.find(x=>x.id===editingId);
+  const live=isPublished(),open=Boolean(live&&item?.public_open);
+  const eligible=Boolean(live&&['paid_entry','free_registration'].includes(item?.access_mode));
+  $('publicControls').hidden=!eligible;
+  $('openPublic').hidden=open;$('closePublic').hidden=!open;
+  $('openPublic').disabled=busy;$('closePublic').disabled=busy;
+  $('openPublic').textContent=item?.access_mode==='paid_entry'?'Відкрити продаж квитків':'Відкрити реєстрацію';
+  $('closePublic').textContent=item?.access_mode==='paid_entry'?'Закрити продаж квитків':'Закрити реєстрацію';
+  $('publicState').textContent=open?'Відвідувачі можуть оформити квитки з вітрини. Закриття зупинить нові замовлення, але не скасує вже видані квитки.':'Відвідувачі бачать анонс, але не можуть оформити квитки.';
   $('stageLabel').textContent=live?'На вітрині':'Чернетка';
   $('stageLabel').classList.toggle('live',live);
   $('publishPanel').hidden=!editingId;
   $('publish').hidden=live;$('unpublish').hidden=!live;$('viewEvent').hidden=!live;
   $('viewEvent').href='./venue-showcase-pilot.html#'+encodeURIComponent(editingId);
-  $('paidTest').hidden=!(live&&events.find(x=>x.id===editingId)?.access_mode==='paid_entry');
+  $('paidTest').hidden=!(live&&!open&&item?.access_mode==='paid_entry');
   $('paidTest').href='./venue-ga-paid-test.html?seance='+encodeURIComponent(editingId);
-  $('freeTest').hidden=!(live&&events.find(x=>x.id===editingId)?.access_mode==='free_registration');
+  $('freeTest').hidden=!(live&&!open&&item?.access_mode==='free_registration');
   $('freeTest').href='./venue-ga-free-test.html?seance='+encodeURIComponent(editingId);
   $('publish').disabled=busy||dirty||readingPoster;$('unpublish').disabled=busy;
   $('publishHelp').textContent=live?'Подія видима на тестовій вітрині. Для редагування спочатку зніміть її з вітрини.':dirty?'Збережіть зміни перед публікацією.':'Подія стане видимою відвідувачам. Продаж і реєстрація залишаються закритими.';
@@ -137,8 +145,8 @@ function renderEvents(){
 }
 function renderAccounting(){
   const el=$('accountRows');el.replaceChildren();
-  for(const e of events){const row=make('tr');const a=e.access_mode==='information';for(const val of [e.name,e.showcase_published_at?'На вітрині':'Чернетка',e.total??'—',a?'—':e.va_quota,a?'—':e.issued,a?'—':Math.max(0,e.va_quota-e.issued),a?'—':e.checked_in])row.append(make('td',val));el.append(row);}
-  if(!events.length){const tr=make('tr');const td=make('td','Подій немає');td.colSpan=7;tr.append(td);el.append(tr);}
+  for(const e of events){const row=make('tr');const a=e.access_mode==='information';for(const val of [e.name,e.showcase_published_at?'На вітрині':'Чернетка',a?'—':e.public_open?'Відкрито':'Закрито',e.total??'—',a?'—':e.va_quota,a?'—':e.issued,a?'—':Math.max(0,e.va_quota-e.issued),a?'—':e.checked_in])row.append(make('td',val));el.append(row);}
+  if(!events.length){const tr=make('tr');const td=make('td','Подій немає');td.colSpan=8;tr.append(td);el.append(tr);}
 }
 function renderVenue(){const el=$('venueDetails');el.replaceChildren();for(const [k,v] of [['Назва',venue.name],['Адреса',venue.address],['Телефон',venue.phone],['Email',venue.contact_email]])el.append(make('dt',k),make('dd',v||'Не вказано'));}
 async function refresh(){const out=await api('list');events=out.events;venue=out.venue;$('venueTitle').textContent=venue.name;renderEvents();renderAccounting();renderVenue();syncPublish();}
@@ -159,13 +167,16 @@ $('newEvent').onclick=()=>edit();
 $('eventForm').addEventListener('input',()=>{dirty=true;syncPublish();});
 async function visibility(action){
   if(busy||!editingId||readingPoster||(action==='publish_showcase'&&dirty))return;
+  if(action==='open_public'&&!confirm(events.find(x=>x.id===editingId)?.access_mode==='paid_entry'?'Відкрити справжню оплату через LiqPay для цієї тестової події?':'Відкрити безкоштовну реєстрацію для відвідувачів?'))return;
   setBusy(true);notice('publishNote');
-  try{await api(action,{id:editingId});await refresh();notice('publishNote',action==='publish_showcase'?'Подія опублікована на тестовій вітрині.':'Подію знято з вітрини.','success');}
+  try{await api(action,{id:editingId});await refresh();notice('publishNote',({publish_showcase:'Подія опублікована на тестовій вітрині.',unpublish_showcase:'Подію знято з вітрини; нові замовлення закрито.',open_public:'Доступ відвідувачам відкрито.',close_public:'Нові замовлення закрито.'})[action],'success');}
   catch(e){await refresh().catch(()=>{});notice('publishNote',message(e),'error');}
   finally{setBusy(false);}
 }
 $('publish').onclick=()=>visibility('publish_showcase');
 $('unpublish').onclick=()=>visibility('unpublish_showcase');
+$('openPublic').onclick=()=>visibility('open_public');
+$('closePublic').onclick=()=>visibility('close_public');
 for(const id of ['access','total','localInvites','localDistribution'])$(id).addEventListener('input',modeChanged);
 $('poster').onchange=async()=>{
   const file=$('poster').files[0];const cycle=++posterCycle;if(!file)return;readingPoster=true;dirty=true;syncPublish();posterBlob=null;
