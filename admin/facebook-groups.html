@@ -19,6 +19,7 @@ body.directory-mode #directLegacy > summary,body.directory-mode #directLegacy > 
 #recipientRows{max-height:45vh;overflow:auto}.directory-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.directory-item:last-child{border:0}.directory-item .name{overflow-wrap:anywhere}.directory-item .flex{flex-shrink:0}
 .recipient-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.recipient-tabs .btn[aria-pressed="true"]{background:#227be6;border-color:#227be6}.recipient-tabs .btn{white-space:normal}.recipient-tabs .tab-count{font-size:11px;opacity:.85;margin-left:5px}
 </style>
+<script src="../shared/kr-public-links.js?v=1"></script>
 </head>
 <body><script>if(new URLSearchParams(location.search).get('view')==='recipients')document.body.classList.add('directory-mode');</script><main>
 <div class="top">
@@ -49,7 +50,7 @@ body.directory-mode #directLegacy > summary,body.directory-mode #directLegacy > 
   <div class="campaign-row"><div class="field"><label>Поточний матеріал / спектакль</label><select id="campaignSelect"></select></div><button class="btn" id="newCampaignBtn">+ Новий</button></div>
   <div class="formgrid" style="margin-top:10px">
    <div class="field"><label>Назва вистави / кампанії</label><input id="campaignTitle" maxlength="200" placeholder="Омріяні зорі · 28.11" /></div>
-   <div class="field"><label>Посилання (необов’язково; без нього — прогрів без продажів)</label><input id="campaignUrl" type="url" maxlength="1200" placeholder="https://vash-admin.com/afisha?seance=..." /></div>
+   <div class="field"><label>Посилання (необов’язково; без нього — прогрів без продажів)</label><input id="campaignUrl" type="url" maxlength="1200" placeholder="https://kr.vash-admin.com/event/?id=va-ticket%3A..." /></div>
    <div class="field span2"><label>Текст допису (українською)</label><textarea id="campaignText" placeholder="Короткий текст із Content Studio / Visual Editor"></textarea></div>
    <div class="field span2"><label>Посилання на афішу / відео (необов'язково)</label><input id="campaignMedia" type="url" maxlength="1600" placeholder="https://...png або mp4" /></div>
   </div>
@@ -136,11 +137,10 @@ function readMarketingLocal(key, fallback){
  const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);
 }
 function academySeanceTarget(raw){
- try{const u=new URL(raw);if(u.origin!=='https://vash-admin.com'||!['/afisha','/afisha/'].includes(u.pathname)||u.username||u.password||u.hash||u.searchParams.has('seance_id'))return null;
- const seance=u.searchParams.get('seance');if(!seance||seance.length>200||u.searchParams.getAll('seance').length!==1)return null;
- return {seance,url:'https://vash-admin.com/afisha?seance='+encodeURIComponent(seance)};
- }catch{return null}
+ const t=window.VA_KR_LINKS.parse(raw);
+ return t?.type==='seance'?{seance:t.id,url:window.VA_KR_LINKS.event(t.id)}:null;
 }
+function krStorefront(raw){return window.VA_KR_LINKS.parse(raw)?.type==='storefront';}
 function matchingMarketingCampaigns(c){
  const t=academySeanceTarget(c?.targetUrl);if(!t)return [];
  const all=readMarketingLocal(MARKETING_CAMPAIGN_KEY,[]);if(!Array.isArray(all))throw Error('Некоректний архів кампаній Marketing.');
@@ -165,7 +165,7 @@ function renderTrackingControls(){
  }catch(e){el.innerHTML='<option value="">Архів недоступний</option>';btn.disabled=true;info.textContent=e.message}
 }
 function assignedUrl(target,parent,p){
- const u=new URL(target.url);u.searchParams.set('utm_source',p.channel==='telegram'?'telegram':'facebook');u.searchParams.set('utm_medium','outreach');u.searchParams.set('utm_campaign',p.tracking_campaign_id);u.searchParams.set('utm_content',p.id);if(parent)u.searchParams.set('va_parent_campaign',parent);return u.href;
+ const u=new URL(p.channel==='telegram'?window.VA_KR_LINKS.legacy(target.url):window.VA_KR_LINKS.canonical(target.url));u.searchParams.set('utm_source',p.channel==='telegram'?'telegram':'facebook');u.searchParams.set('utm_medium','outreach');u.searchParams.set('utm_campaign',p.tracking_campaign_id);u.searchParams.set('utm_content',p.id);if(parent)u.searchParams.set('va_parent_campaign',parent);return u.href;
 }
 function validPlacement(p,parent,recipient,material){return p&&p.parent_campaign_id===parent&&(!material||p.parent_material_id===material)&&p.recipient_id===recipient&&p.route==='seance'&&p.channel==='facebook'&&/^DST-[0-9a-fA-F-]{16,64}$/.test(p.id)&&/^VAC-CH-[a-fA-F0-9]{32}$/.test(p.tracking_campaign_id||'')}
 function assignTracking(){
@@ -193,14 +193,14 @@ function assignTracking(){
    if(p){
      if(!validPlacement(p,parent,rid,materialOnly?c.id:null)||p.status!=='draft'||(p.seance_id&&p.seance_id!==target.seance)||(p.studio_material_id&&p.studio_material_id!==c.id)){conflicts.push(g.name);continue;}
      const expected=assignedUrl(target,parent,p);
-     if(p.target_url&&p.target_url!==expected){conflicts.push(g.name);continue;}
+     if(p.target_url&&!window.VA_KR_LINKS.same(p.target_url,expected)){conflicts.push(g.name);continue;}
      reused++;
    }else{
      // Same identity contract as original distPlacement(), now attached to current material.
      p={id:'DST-'+crypto.randomUUID(),parent_campaign_id:parent,...(materialOnly?{parent_material_id:c.id}:{}),recipient_id:rid,channel:'facebook',route:'seance',status:'draft',created_at:new Date().toISOString(),tracking_campaign_id:'VAC-CH-'+crypto.randomUUID().replaceAll('-','')};created++;
    }
    const url=assignedUrl(target,parent,p);
-   st.placements[key]={...p,recipient_name:g.name,recipient_url:canonical,seance_id:target.seance,studio_material_id:c.id,target_url:url};links[g.id]=url;
+   st.placements[key]={...p,recipient_name:g.name,recipient_url:canonical,seance_id:target.seance,studio_material_id:c.id,target_url:p.target_url||url};links[g.id]=url;
  }
  if(created||reused){
    // Persist canonical placement identities first; a retry reuses them if the second write fails.
@@ -255,7 +255,7 @@ function pruneGroupFromTargets(gid){for(const cid of Object.keys(db.targets||{})
 
 const $=id=>document.getElementById(id);
 let db={version:1,groups:[],campaigns:[],journal:[],targets:{},trackingUrls:{}},selectedGroup=null,selectedCampaign=null,editingGroup=null;
-function getGroupTrackingUrl(gid){return String(db.trackingUrls?.[selectedCampaign]?.[gid]||'');}
+function getGroupTrackingUrl(gid){const raw=String(db.trackingUrls?.[selectedCampaign]?.[gid]||'');return db.groups.find(g=>g.id===gid)&&recipientChannel(db.groups.find(g=>g.id===gid))==='telegram'?raw:window.VA_KR_LINKS.canonical(raw);}
 function saveGroupTrackingUrl(gid,raw){
  const url=String(raw||'').trim();
  if(url && !safeUrl(url))throw Error('Некоректне індивідуальне посилання.');
@@ -551,7 +551,7 @@ function nextTarget(){
  msg('Наступна обрана група: '+g.name+'. Перевірте правила, відкрийте групу, скопіюйте допис і розмістіть вручну.');
 }
 function renderDetail(){const g=db.groups.find(x=>x.id===selectedGroup),root=$('groupDetail');if(!g){root.innerHTML='<p class="muted">Оберіть групу зі списку.</p>';return}const last=record(g.id,selectedCampaign),lock=isBlocked(g)||['unknown','agreement'].includes(g.policy);
- root.innerHTML=`<div class="name">${safe(g.name)}</div><div class="hint" style="margin-top:5px">${safe(g.url)} · ${safe(recipientTypeLabel(g))}</div><div class="flex" style="margin-top:10px"><button class="btn small" id="editGroupBtn">Редагувати</button><button class="btn red small" id="deleteGroupBtn">Видалити групу</button><button class="btn ${isBlocked(g)?'green':'red'} small" id="excludeGroupBtn" ${['banned','paid'].includes(g.policy)?'disabled title="Змініть умови розміщення у картці групи"':''}>${['banned','paid'].includes(g.policy)?'Заборонено умовами':isBlocked(g)?'Повернути до списку':'Виключити з розсилок'}</button></div><div class="notice ${lock?'':'good'}">${lock?'Спочатку перевірте правила групи або узгодьте розміщення з адміністратором.':'Перед публікацією переконайтеся, що реклама відповідає правилам групи.'}</div><div class="field" style="margin-top:12px"><label>Статус для поточної події</label><select id="journalStatus">${Object.entries(RESULT).map(([v,n])=>`<option value="${v}" ${last?.status===v?'selected':''}>${n}</option>`).join('')}</select></div><div class="field" style="margin-top:10px"><label>Посилання на опублікований пост (якщо є)</label><input id="journalUrl" placeholder="https://www.facebook.com/..." value="${safe(last?.url||'')}" /></div><div class="field" style="margin-top:10px"><label>Індивідуальне посилання для цієї групи (необов'язково, з Marketing)</label><input id="groupTrackingUrl" type="url" placeholder="https://vash-admin.com/afisha?utm_campaign=VAC-CH-..." value="${safe(getGroupTrackingUrl(g.id))}" /></div><button class="btn small" id="saveTrackingBtn" type="button" style="margin-top:8px">Зберегти посилання групи</button><div class="hint">Вставляйте лише реальне посилання, видане Marketing. Нові коди створюються кнопкою «Сформувати посилання для обраних» за чинним форматом Marketing, з прив’язкою до кампанії. Серверний запис потребує окремої синхронізації.</div><div class="field" style="margin-top:10px"><label>Фактична дата/час публікації (для старих дописів теж)</label><input id="journalPublishedAt" type="datetime-local" value="${safe(dateTimeLocalValue(last?.publishedAt||''))}" /></div><div class="field" style="margin-top:10px"><label>Примітка: причина відмови, домовленість, дата відповіді</label><textarea id="journalNote" style="min-height:70px">${safe(last?.note||'')}</textarea></div><div class="flex" style="margin-top:10px"><button class="btn green" id="saveJournalBtn" ${!currentCampaign()?'disabled':''}>Записати результат</button><button class="btn" id="openGroupBtn">Відкрити адресата</button></div><hr class="divider"><h3>Останні дії</h3><div>${recent(g.id).map(x=>`<div class="event"><b>${safe(RESULT[x.status]||x.status)}</b> · ${safe(new Date(x.publishedAt||x.at).toLocaleString('uk-UA'))}${x.publishedAt?' · фактична дата':' · запис у журналі'}<br>${safe(db.campaigns.find(c=>c.id===x.campaignId)?.title||'—')}${x.note?'<br>'+safe(x.note):''}${x.url?'<br><a href="'+safe(x.url)+'" target="_blank" rel="noopener noreferrer">Відкрити публікацію</a>':''}</div>`).join('')||'<p class="hint">Поки немає записів.</p>'}</div>`;
+ root.innerHTML=`<div class="name">${safe(g.name)}</div><div class="hint" style="margin-top:5px">${safe(g.url)} · ${safe(recipientTypeLabel(g))}</div><div class="flex" style="margin-top:10px"><button class="btn small" id="editGroupBtn">Редагувати</button><button class="btn red small" id="deleteGroupBtn">Видалити групу</button><button class="btn ${isBlocked(g)?'green':'red'} small" id="excludeGroupBtn" ${['banned','paid'].includes(g.policy)?'disabled title="Змініть умови розміщення у картці групи"':''}>${['banned','paid'].includes(g.policy)?'Заборонено умовами':isBlocked(g)?'Повернути до списку':'Виключити з розсилок'}</button></div><div class="notice ${lock?'':'good'}">${lock?'Спочатку перевірте правила групи або узгодьте розміщення з адміністратором.':'Перед публікацією переконайтеся, що реклама відповідає правилам групи.'}</div><div class="field" style="margin-top:12px"><label>Статус для поточної події</label><select id="journalStatus">${Object.entries(RESULT).map(([v,n])=>`<option value="${v}" ${last?.status===v?'selected':''}>${n}</option>`).join('')}</select></div><div class="field" style="margin-top:10px"><label>Посилання на опублікований пост (якщо є)</label><input id="journalUrl" placeholder="https://www.facebook.com/..." value="${safe(last?.url||'')}" /></div><div class="field" style="margin-top:10px"><label>Індивідуальне посилання для цієї групи (необов'язково, з Marketing)</label><input id="groupTrackingUrl" type="url" placeholder="https://kr.vash-admin.com/afisha/?utm_campaign=VAC-CH-..." value="${safe(getGroupTrackingUrl(g.id))}" /></div><button class="btn small" id="saveTrackingBtn" type="button" style="margin-top:8px">Зберегти посилання групи</button><div class="hint">Вставляйте лише реальне посилання, видане Marketing. Нові коди створюються кнопкою «Сформувати посилання для обраних» за чинним форматом Marketing, з прив’язкою до кампанії. Серверний запис потребує окремої синхронізації.</div><div class="field" style="margin-top:10px"><label>Фактична дата/час публікації (для старих дописів теж)</label><input id="journalPublishedAt" type="datetime-local" value="${safe(dateTimeLocalValue(last?.publishedAt||''))}" /></div><div class="field" style="margin-top:10px"><label>Примітка: причина відмови, домовленість, дата відповіді</label><textarea id="journalNote" style="min-height:70px">${safe(last?.note||'')}</textarea></div><div class="flex" style="margin-top:10px"><button class="btn green" id="saveJournalBtn" ${!currentCampaign()?'disabled':''}>Записати результат</button><button class="btn" id="openGroupBtn">Відкрити адресата</button></div><hr class="divider"><h3>Останні дії</h3><div>${recent(g.id).map(x=>`<div class="event"><b>${safe(RESULT[x.status]||x.status)}</b> · ${safe(new Date(x.publishedAt||x.at).toLocaleString('uk-UA'))}${x.publishedAt?' · фактична дата':' · запис у журналі'}<br>${safe(db.campaigns.find(c=>c.id===x.campaignId)?.title||'—')}${x.note?'<br>'+safe(x.note):''}${x.url?'<br><a href="'+safe(x.url)+'" target="_blank" rel="noopener noreferrer">Відкрити публікацію</a>':''}</div>`).join('')||'<p class="hint">Поки немає записів.</p>'}</div>`;
  $('editGroupBtn').onclick=()=>groupEdit(g);$('excludeGroupBtn').onclick=()=>{g.excluded=!g.excluded;if(g.policy==='banned'||g.policy==='paid')g.excluded=true;if(g.excluded)pruneGroupFromTargets(g.id);g.updatedAt=new Date().toISOString();if(save()){render();msg(g.excluded?'Групу виключено зі списків розміщення. Історію збережено.':'Групу повернено до доступного переліку.')}};$('deleteGroupBtn').onclick=()=>{if(!confirm('Видалити групу «'+g.name+'» з активного довідника? Історія залишиться.'))return;if(setRecipientArchived(g,true)){selectedGroup=null;groupFormClear();render();directRender();renderRecipientDirectory();msg('Адресата перенесено до архіву.')}};$('openGroupBtn').onclick=()=>window.open(g.url,'_blank','noopener,noreferrer');$('saveTrackingBtn').onclick=()=>{try{saveGroupTrackingUrl(g.id,$('groupTrackingUrl').value);msg('Індивідуальне посилання збережено.')}catch(e){msg(e.message,'bad')}};$('saveJournalBtn').onclick=()=>{try{const when=parsePublishedDate($('journalPublishedAt').value);saveGroupTrackingUrl(g.id,$('groupTrackingUrl').value);addJournal(g.id,$('journalStatus').value,$('journalUrl').value,$('journalNote').value,when)}catch(e){msg(e.message,'bad')}}}
 function download(filename,content,type){const blob=new Blob([content],{type}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
 function exportJSON(){download('VA_FB_GROUPS_BACKUP_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({exportedAt:new Date().toISOString(),...db},null,2),'application/json')}
@@ -630,11 +630,22 @@ function directStoreMaterial(x){
  c={...data,id:cid,sourceOutputId:sourceId};db.campaigns.unshift(c);
  if(!save()){db.campaigns=db.campaigns.filter(y=>y!==c);throw Error('Не вдалося зберегти матеріал.');}return c;
 }
-function directRoute(raw){if(!raw)return null;const specific=academySeanceTarget(raw);if(specific)return {...specific,route:'seance'};const u=new URL(raw);if(u.username||u.password||!['https:','http:'].includes(u.protocol))throw Error('Некоректне цільове посилання.');if(u.origin==='https://vash-admin.com'&&['/afisha','/afisha/'].includes(u.pathname)){if(u.searchParams.has('seance')||u.searchParams.has('seance_id'))throw Error('Перевірте посилання на сеанс.');return {url:u.href,route:'storefront',seance:''};}return {url:u.href,route:'site',seance:''};}
+function directRoute(raw){
+ if(!raw)return null;const specific=academySeanceTarget(raw);if(specific)return {...specific,route:'seance'};
+ const u=new URL(raw);if(u.username||u.password||!['https:','http:'].includes(u.protocol))throw Error('Некоректне цільове посилання.');
+ if(krStorefront(raw))return {url:window.VA_KR_LINKS.canonical(raw),route:'storefront',seance:''};
+ if(u.origin===window.VA_KR_LINKS.CITY&&['/event','/event/','/event/index.html','/afisha','/afisha/','/afisha/index.html'].includes(u.pathname)||u.origin===window.VA_KR_LINKS.OLD&&['/afisha','/afisha/','/afisha/index.html','/afisha.html'].includes(u.pathname))throw Error('Перевірте посилання на сеанс.');
+ return {url:u.href,route:'site',seance:''};
+}
 function directLinkFor(c,g){
  if(!c.targetUrl)return '';
  const route=directRoute(c.targetUrl);if(c.seanceId&&route.route==='seance'&&String(c.seanceId)!==route.seance)throw Error('Сеанс не відповідає посиланню.');
- const old=db.trackingUrls?.[c.id]?.[g.id];if(old){const a=new URL(old),b=new URL(route.url);if(a.searchParams.get('utm_source')!==recipientChannel(g))throw Error('Канал збереженого посилання відрізняється. Створіть нового адресата.');for(const k of ['utm_source','utm_medium','utm_campaign','utm_content','va_parent_campaign']){a.searchParams.delete(k);b.searchParams.delete(k);}a.searchParams.sort();b.searchParams.sort();if(a.origin==='https://vash-admin.com'&&['/afisha','/afisha/'].includes(a.pathname))a.pathname='/afisha';if(b.origin==='https://vash-admin.com'&&['/afisha','/afisha/'].includes(b.pathname))b.pathname='/afisha';if(a.href!==b.href)throw Error('Збережене посилання має іншу ціль. Перевірте архів.');return old;}
+ const old=db.trackingUrls?.[c.id]?.[g.id];if(old){
+  const a=new URL(old);
+  if(a.searchParams.get('utm_source')!==recipientChannel(g))throw Error('Канал збереженого посилання відрізняється. Створіть нового адресата.');
+  if(!window.VA_KR_LINKS.same(old,route.url,true))throw Error('Збережене посилання має іншу ціль. Перевірте архів.');
+  return recipientChannel(g)==='telegram'?old:window.VA_KR_LINKS.canonical(old);
+ }
  const st=readMarketingLocal(MARKETING_DIST_KEY,{}),legacy=readMarketingLocal(MARKETING_FB_KEY,[]);
  if(!st||typeof st!=='object'||Array.isArray(st)||!Array.isArray(legacy))throw Error('Архів Marketing пошкоджено.');
  st.placements??={};if(typeof st.placements!=='object'||Array.isArray(st.placements))throw Error('Архів розміщень пошкоджено.');
@@ -647,8 +658,8 @@ function directLinkFor(c,g){
  let p=st.placements[k];
  if(p){if(p.channel!==channel||p.recipient_id!==rid||p.route!==route.route||p.parent_campaign_id!==parent|| (p.studio_material_id&&p.studio_material_id!==c.id)||(!parent&&p.parent_material_id!==c.id)||!/^DST-[0-9a-fA-F-]{16,64}$/.test(p.id)||!/^VAC-CH-[a-fA-F0-9]{32}$/.test(p.tracking_campaign_id||''))throw Error('Конфлікт попереднього розміщення.');}
  else p={id:'DST-'+crypto.randomUUID(),parent_campaign_id:parent,...(!parent?{parent_material_id:c.id}:{}),recipient_id:rid,channel,route:route.route,status:'draft',created_at:new Date().toISOString(),tracking_campaign_id:'VAC-CH-'+crypto.randomUUID().replaceAll('-','')};
- const link=assignedUrl(route,parent,p);if(p.target_url&&p.target_url!==link)throw Error('Ціль попереднього розміщення відрізняється.');
- st.placements[k]={...p,recipient_name:g.name,recipient_url:canonical,seance_id:route.seance||'',studio_material_id:c.id,target_url:link};
+ const link=assignedUrl(route,parent,p);if(p.target_url&&!window.VA_KR_LINKS.same(p.target_url,link))throw Error('Ціль попереднього розміщення відрізняється.');
+ st.placements[k]={...p,recipient_name:g.name,recipient_url:canonical,seance_id:route.seance||'',studio_material_id:c.id,target_url:p.target_url||link};
  localStorage.setItem(MARKETING_DIST_KEY,JSON.stringify(st));
  db.trackingUrls??={};db.trackingUrls[c.id]??={};db.trackingUrls[c.id][g.id]=link;
  const previous=c.trackingBasis;c.trackingBasis=parent?'marketing':'material';
@@ -664,7 +675,7 @@ const SHARE_GENERAL = new Map([["local-digest:weekly-mx5zluq1-qb2uaxj", {"id": "
 const GENERAL_CACHE='va_general_signed_cards_v1';
 let generalBusy=false;
 function generalDescriptor(material){
- if(!material||material.kind!=='png'||!/^local-digest:weekly-[a-z0-9-]{5,100}$/.test(material.sourceId)||material.seanceId||material.targetUrl!=='https://vash-admin.com/afisha')return null;
+ if(!material||material.kind!=='png'||!/^local-digest:weekly-[a-z0-9-]{5,100}$/.test(material.sourceId)||material.seanceId||!krStorefront(material.targetUrl))return null;
  const prefix='https://fhusjlkneckbvnrdhbil.supabase.co/storage/v1/object/public/content-studio/ready/digests/';
  const file=String(material.mediaUrl||'').startsWith(prefix)?material.mediaUrl.slice(prefix.length):'';
  if(!/^\d{10,16}-[A-Za-z0-9_.-]{1,180}\.png$/i.test(file)||!material.title||material.title.length>180)return null;
@@ -686,11 +697,11 @@ function directSharePlan(x,c,tracked){
  if(!shareOrigin)return {error:'Спочатку одноразово підключіть VA Share Card.'};
  let material=x.choice.startsWith('warehouse:')?x:directWarehouse.find(y=>directEqual(y,x));
  const general=material&&SHARE_GENERAL.get(material.sourceId);
- const staticOK=general&&material.title===general.title&&material.mediaUrl===general.mediaUrl&&material.targetUrl===general.targetUrl&&!material.seanceId;
+ const staticOK=general&&material.title===general.title&&material.mediaUrl===general.mediaUrl&&window.VA_KR_LINKS.same(material.targetUrl,general.targetUrl)&&!material.seanceId;
  const desc=generalDescriptor(material),registered=desc?signedPath(desc):'';
  if(!material||material.kind!=='png'||(!SHARE_ID.test(material.sourceId)&&!staticOK&&!desc))return {error:'Публічна картка доступна для готового PNG зі складу Studio або загального випуску з ціллю /afisha.'};
  if(desc&&!staticOK&&!registered)return {error:'Зареєструйте нову версію публічної картки нижче.',register:true};
- if(material.targetUrl){let target;try{target=new URL(material.targetUrl);}catch{return {error:'Некоректна ціль матеріалу.'};}if(target.origin!=='https://vash-admin.com')return {error:'Картка V1 підтримує цільові посилання лише на сайт VA.'};}
+ if(material.targetUrl){let target;try{target=new URL(material.targetUrl);}catch{return {error:'Некоректна ціль матеріалу.'};}if(target.origin!==window.VA_KR_LINKS.OLD&&!window.VA_KR_LINKS.parse(target.href))return {error:'Картка підтримує лише дозволені цільові посилання VA та Простору.'};}
  try{
   const u=new URL(registered||('/m/'+(staticOK?general.id:material.sourceId)),shareEndpoint(shareOrigin));
   if(tracked){const t=new URL(tracked),c=t.searchParams.get('utm_campaign'),d=t.searchParams.get('utm_content'),p=t.searchParams.get('va_parent_campaign');if(!/^VAC-CH-[a-f0-9]{32}$/i.test(c||'')||!/^DST-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(d||'')||p&&!/^VAC-(?!CH-)[A-Za-z0-9_-]{1,150}$/.test(p))throw Error('Некоректні збережені мітки.');for(const [k,v] of Object.entries({utm_source:'facebook',utm_medium:'outreach',utm_campaign:c,utm_content:d,...(p?{va_parent_campaign:p}:{})}))u.searchParams.set(k,v);}
@@ -716,7 +727,7 @@ function directRender(){
  const x=directCurrent(),g=db.groups.find(y=>y.id===directRecipient),c=directFindStored(x),last=g&&c?record(g.id,c.id):null;
  $('directTitle').textContent=x?.title||'Оберіть матеріал';$('directText').textContent=x?.text||'';
  $('directMedia').innerHTML=x?.mediaUrl?(x.kind==='mp4'?`<video controls preload="metadata" src="${safe(x.mediaUrl)}"></video>`:`<img alt="Готовий матеріал" src="${safe(x.mediaUrl)}"/>`):'';
- const tracked=c&&g?db.trackingUrls?.[c.id]?.[g.id]:'';
+ const stored=c&&g?db.trackingUrls?.[c.id]?.[g.id]:'';const tracked=stored&&recipientChannel(g)==='facebook'?window.VA_KR_LINKS.canonical(stored):stored;
  const telegram=$('directChannel').value==='telegram';
  const plan=x?.targetUrl&&!tracked?{error:'Спочатку присвойте індивідуальне посилання.'}:telegram?{url:tracked||'',error:x?'Матеріал без посилання':'Оберіть матеріал.'}:directSharePlan(x,c,tracked),check=!telegram&&plan.url&&g?checkShareCard(plan.url):null;
  $('directOpen').textContent=telegram?'Відкрити Telegram':'Відкрити Facebook';
@@ -756,16 +767,16 @@ async function directLoad(){
  directRender();
 }
 function directPostText(c,url){
- let txt=String(c.text||'');const target=String(url||c.targetUrl||'');
+ let txt=String(c.text||'');const target=String(url||c.targetUrl||'');const city=window.VA_KR_LINKS.parse(target)?.url.origin===window.VA_KR_LINKS.CITY;const base=city?window.VA_KR_LINKS.canonical(c.targetUrl):c.targetUrl;if(city)txt=window.VA_KR_LINKS.text(txt);
  if(txt.includes('{{LINK}}'))txt=txt.replaceAll('{{LINK}}',target);
- else if(c.targetUrl&&target!==c.targetUrl)txt=txt.replaceAll(c.targetUrl,target);
+ else if(base&&target!==base&&!txt.includes(target))txt=txt.replaceAll(base,target);
  return target&&!txt.includes(target)?[txt,target].filter(Boolean).join('\n\n'):txt;
 }
 // Ready Post 1: one clipboard action, the Studio text and only the share-card URL
 // in place of the original ticket link. Tolerate an accidental space in that URL.
 function directCardPostText(c,url,tracked){
  let txt=String(c.text||'');
- const links=[...new Set([tracked,c.targetUrl,url].filter(Boolean).map(String))].sort((a,b)=>b.length-a.length);
+ const links=[...new Set([tracked,c.targetUrl,url,window.VA_KR_LINKS.canonical(tracked),window.VA_KR_LINKS.canonical(c.targetUrl),window.VA_KR_LINKS.legacy(tracked),window.VA_KR_LINKS.legacy(c.targetUrl)].filter(Boolean).map(String))].sort((a,b)=>b.length-a.length);
  const escapeChar=ch=>ch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  const alternatives=links.map(link=>Array.from(link).map(escapeChar).join('[ \\t]*'));
  const pattern=new RegExp('\\{\\{LINK\\}\\}|(?:'+alternatives.join('|')+')(?=$|\\s|[),.!;])','g');
@@ -798,7 +809,7 @@ async function directPrepare(){
  const x=directCurrent(),g=db.groups.find(y=>y.id===directRecipient);if(directBusy||!x||!g||isBlocked(g))return;
  const previous=directFindStored(x),last=previous&&record(g.id,previous.id);if(['pending','published'].includes(last?.status))return;
  if(g.policy==='agreement'&&!confirm('Група потребує погодження. Ви маєте дозвіл на розміщення?'))return;
- directBusy=true;try{const c=directStoreMaterial(x);selectedCampaign=c.id;selectedGroup=g.id;const post=directPostText(c,db.trackingUrls?.[c.id]?.[g.id]);
+ directBusy=true;try{const c=directStoreMaterial(x);selectedCampaign=c.id;selectedGroup=g.id;const raw=db.trackingUrls?.[c.id]?.[g.id];const post=directPostText(c,recipientChannel(g)==='facebook'?window.VA_KR_LINKS.canonical(raw||c.targetUrl):raw);
  // Start the clipboard operation while the source tab still has focus.
  await copy(post);const fb=window.open(g.url,'_blank');if(fb)fb.opener=null;
  // A clipboard action is preparation, never proof of submission or approval.

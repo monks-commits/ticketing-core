@@ -498,6 +498,7 @@ textarea::placeholder{
   @media(max-width:520px){.loop-flow,.loop-summary{grid-template-columns:1fr}}
 
 </style>
+<script src="../shared/kr-public-links.js?v=1"></script>
 </head>
 
 <body>
@@ -1298,9 +1299,11 @@ function normalizeCampaignMedium(channel){
 function campaignAttributionUrl(campaign){
   if(!campaign?.id || !campaign?.seance_id) return "";
   try{
-    const url = new URL("../site-project/pages/campaign-entry.html", location.href);
+    const seance=SEANCES.find(s=>String(s.id)===String(campaign.seance_id));
+    const city=["academy","academy-ruhu"].includes(String(seance?.venue_id||""))&&window.VA_KR_LINKS.event(campaign.seance_id);
+    const url=city?new URL(city):new URL("../site-project/pages/campaign-entry.html", location.href);
     url.searchParams.set("campaign_id", String(campaign.id));
-    url.searchParams.set("seance_id", String(campaign.seance_id));
+    if(!city)url.searchParams.set("seance_id", String(campaign.seance_id));
     url.searchParams.set("utm_source", "va");
     url.searchParams.set("utm_medium", normalizeCampaignMedium(campaign.channel));
     url.searchParams.set("utm_campaign", String(campaign.id));
@@ -4566,8 +4569,8 @@ function vaFbJournalRows(registry, scopeIds, includeGeneral=false){
     if(!m || !m.id || (m.venueId&&m.venueId!=='academy'))continue;
     let target;
     try{target=new URL(m.targetUrl);}catch(_){target=null;}
-    const isSeance=target&&target.origin==='https://vash-admin.com'&&['/afisha','/afisha/'].includes(target.pathname)&&target.searchParams.getAll('seance').length===1&&!target.searchParams.has('seance_id');
-    const sid=isSeance?target.searchParams.get('seance'):'';
+    const cityTarget=target&&window.VA_KR_LINKS.parse(target.href);
+    const sid=cityTarget?.type==='seance'?cityTarget.id:'';
     if(sid?(!scope.has(sid)||(m.seanceId&&String(m.seanceId)!==sid)):(!includeGeneral||m.seanceId))continue;
 
     const links=registry.trackingUrls?.[m.id]||{};
@@ -4578,7 +4581,7 @@ function vaFbJournalRows(registry, scopeIds, includeGeneral=false){
       const j=last.get(JSON.stringify([String(m.id),gid]));const channel=/^https:\/\/t\.me\//i.test(String(g.url||''))?'telegram':'facebook';
       let tracking='';
       try{const u=new URL(links[gid]);const c=u.searchParams.get('utm_campaign')||'';
-        if(target&&u.origin===target.origin&&(!sid||(u.searchParams.getAll('seance').length===1&&u.searchParams.get('seance')===sid))&&u.searchParams.getAll('utm_campaign').length===1&&/^VAC-CH-[a-fA-F0-9]{32}$/.test(c)&&u.searchParams.get('utm_source')===channel)tracking=c;
+        if(target&&((cityTarget&&window.VA_KR_LINKS.same(target.href,u.href,true))||(!cityTarget&&u.origin===target.origin&&!sid))&&u.searchParams.getAll('utm_campaign').length===1&&/^VAC-CH-[a-fA-F0-9]{32}$/.test(c)&&u.searchParams.get('utm_source')===channel)tracking=c;
       }catch(_){}
       const st=j?.status||'not_sent';
       result.push({sid,materialId:String(m.id),groupId:gid,material:String(m.title||m.id),group:String(g.name||gid),channel,tracking,status:st,date:j?(j.status==='published'?(j.publishedAt||j.at||''):(j.at||'')):'',parent:String(m.marketingCampaignId||''),url:String(j?.url||'')});
@@ -7432,9 +7435,11 @@ function advocacySeanceOptions(current){
 function advocacyAttributionLink(action){
   if(!action?.id || !action?.seance_id) return "";
   try{
-    const url=new URL("../site-project/pages/campaign-entry.html",location.href);
+    const seance=SEANCES.find(s=>String(s.id)===String(action.seance_id));
+    const city=["academy","academy-ruhu"].includes(String(seance?.venue_id||""))&&window.VA_KR_LINKS.event(action.seance_id);
+    const url=city?new URL(city):new URL("../site-project/pages/campaign-entry.html",location.href);
     url.searchParams.set("campaign_id",String(action.id));
-    url.searchParams.set("seance_id",String(action.seance_id));
+    if(!city)url.searchParams.set("seance_id",String(action.seance_id));
     url.searchParams.set("utm_source","advocacy");
     url.searchParams.set("utm_medium",action.action_type==="review"?"review":"word_of_mouth");
     url.searchParams.set("utm_campaign",String(action.id));
@@ -7904,7 +7909,7 @@ function vaPlacementRegistryRows(){
   const sid=croResolvedSeanceId();
   const materials=new Map((db.campaigns||[]).map(m=>[String(m.id),m]));
   return vaFbJournalRows(db,sid?[sid]:ids,true).filter(r=>{
-    try{const u=new URL(materials.get(r.materialId)?.targetUrl);return u.origin==='https://vash-admin.com'&&['/afisha','/afisha/'].includes(u.pathname);}catch(_){return false;}
+    try{const u=new URL(materials.get(r.materialId)?.targetUrl);return !!window.VA_KR_LINKS.parse(u.href);}catch(_){return false;}
   });
 }
 function vaPlacementNames(code){
@@ -7916,7 +7921,7 @@ function vaPlacementNames(code){
     const groups=new Map((db.groups||[]).map(g=>[String(g.id),g]));
     const names=new Set();
     for(const links of Object.values(db.trackingUrls||{}))for(const [gid,link] of Object.entries(links||{})){
-      try{const u=new URL(link);if(u.origin==='https://vash-admin.com'&&u.searchParams.get('utm_campaign')===code&&groups.has(gid))names.add(String(groups.get(gid).name||gid));}catch(_){}
+      try{const u=new URL(link);if(window.VA_KR_LINKS.parse(u.href)&&u.searchParams.get('utm_campaign')===code&&groups.has(gid))names.add(String(groups.get(gid).name||gid));}catch(_){}
     }
     return [...names];
   }catch(_){return [];}

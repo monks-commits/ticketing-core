@@ -871,7 +871,8 @@
       }
 
     </style>
-  </head>
+  <script src="../shared/kr-public-links.js?v=1"></script>
+</head>
   <body>
     <div class="wrap">
       <header class="hero">
@@ -921,7 +922,7 @@
           <div class="notice warn"><b>Окремий рекламний випуск, а не сеанс.</b> Події лише включаються до добірки: квитки, місця, ціни та <code>seance_id</code> не змінюються. Поки схема серверного складу не підтверджена, чернетки зберігаються у браузері; зберігайте резервний JSON.</div>
           <div class="grid-2">
             <div class="field"><label>Назва рекламного випуску</label><input id="digestTitle" maxlength="200" placeholder="Афіша Академії руху · 23–29 листопада" /></div>
-            <div class="field"><label>Цільове посилання (каталог / Telegram-канал / вітрина)</label><input id="digestTarget" type="url" maxlength="1500" value="https://vash-admin.com/afisha" /></div>
+            <div class="field"><label>Цільове посилання (каталог / Telegram-канал / вітрина)</label><input id="digestTarget" type="url" maxlength="1500" value="https://kr.vash-admin.com/afisha/" /></div>
             <div class="field"><label>Початок періоду</label><input type="date" id="digestFrom" /></div>
             <div class="field"><label>Кінець періоду</label><input type="date" id="digestTo" /></div>
           </div>
@@ -3862,9 +3863,8 @@
       function defaultStorefrontUrl(s) {
         const seanceId = String(s?.id || "").trim();
         if (!seanceId) return "";
-        const url = isAcademySeance(s)
-          ? new URL("https://vash-admin.com/afisha")
-          : new URL("../universal/hall.html", location.href);
+        if (isAcademySeance(s)) return window.VA_KR_LINKS.event(seanceId);
+        const url = new URL("../universal/hall.html", location.href);
         url.searchParams.set("seance", seanceId);
         return url.toString();
       }
@@ -3876,9 +3876,8 @@
         try {
           const url = new URL(raw, location.href);
           if (/\/(?:universal|site-project\/pages)\/hall\.html$/i.test(url.pathname)) return true;
-          return url.hostname === "vash-admin.com" &&
-            url.pathname.replace(/\/$/, "") === "/afisha" &&
-            url.searchParams.get("seance") !== String(s?.id || "");
+          const target=window.VA_KR_LINKS.parse(url.href);
+          return !!target && (target.type!=="seance"||target.id!==String(s?.id||""));
         } catch (_) { return false; }
       }
       function storefrontUrl(s) {
@@ -3904,16 +3903,16 @@
         try {
           const u = new URL(raw, location.href);
           const path = u.pathname.replace(/\/$/, "");
-          if (u.origin === "https://vash-admin.com" && path === "/afisha")
-            return u.searchParams.has("seance") || u.searchParams.has("seance_id") ? "seance" : "venue";
+          const city=window.VA_KR_LINKS.parse(u.href);
+          if(city)return city.type==="seance"?"seance":"venue";
           if (u.origin === "https://monks-commits.github.io" &&
               /^\/ticketing-core\/(?:universal\/hall|site-project\/pages\/(?:hall|campaign-entry|chorni-doshky-28-11|omriyani-zori-28-11))\.html$/i.test(path)) return "seance";
         } catch (_) {}
         return "custom";
       }
       function academyTargetUrl(s, type, raw = "") {
-        if (type === "custom") return String(raw || "").trim();
-        if (type === "venue") return "https://vash-admin.com/afisha";
+        if (type === "custom") return window.VA_KR_LINKS.canonical(String(raw || "").trim());
+        if (type === "venue") return window.VA_KR_LINKS.general;
         return defaultStorefrontUrl(s);
       }
       function setAcademyCabinetTarget(s, type, raw = "") {
@@ -5547,7 +5546,7 @@
         return `<img src="${url}" alt="${esc(x.title||x.file_name||"Готовий файл")}" />`;
       }
       function warehouseSeance(x) { return linkedSeances().find((s)=>String(s.id)===String(x?.seance_id)) || state.seances.find((s)=>String(s.id)===String(x?.seance_id)) || null; }
-      function warehouseFullText(x) { return String(x?.publication_text || [x?.subject,x?.body_text,x?.hashtags,x?.target_url].filter(Boolean).join("\n\n") || ""); }
+      function warehouseFullText(x) { return window.VA_KR_LINKS.text(x?.publication_text || [x?.subject,x?.body_text,x?.hashtags,x?.target_url].filter(Boolean).join("\n\n") || ""); }
       function populateWarehouseFilters() {
         const rows=state.finalOutputs.filter((x)=>String(x.project_id)===String(selectedProjectId()));
         const preserve=(id,html)=>{const el=$(id); if(!el)return; const keep=el.value; el.innerHTML=html; if([...el.options].some((o)=>o.value===keep))el.value=keep;};
@@ -7318,7 +7317,7 @@
         digestCurrentId=null;digestVisuals.clear();digestResetPreview();
         $("digestIssueType").value="digest";digestModeUI();
         $("digestTitle").value=""; $("digestText").value=""; $("digestMedia").value="";
-        $("digestTarget").value="https://vash-admin.com/afisha"; $("digestImageFile").value="";
+        $("digestTarget").value="https://kr.vash-admin.com/afisha/"; $("digestImageFile").value="";
         $("digestSaveBtn").textContent="Зберегти випуск";
         renderDigestSeanceChoices(new Set()); digestNotice("");
       }
@@ -7331,7 +7330,7 @@
         digestNotice("Текст сформовано. Перевірте дати, афіші та посилання перед збереженням.");
       }
       function digestPayload() {
-        const title=$("digestTitle").value.trim(),target=digestUrl($("digestTarget").value),mediaRaw=$("digestMedia").value.trim(),media=mediaRaw?digestUrl(mediaRaw):"";
+        const title=$("digestTitle").value.trim(),target=window.VA_KR_LINKS.canonical(digestUrl($("digestTarget").value)),mediaRaw=$("digestMedia").value.trim(),media=mediaRaw?digestUrl(mediaRaw):"";
         const from=$("digestFrom").value,to=$("digestTo").value,body=$("digestText").value.trim(),chosen=digestChosen();
         if(!title) throw new Error("Вкажіть назву випуску.");
         if(from&&to&&from>to) throw new Error("Дата завершення передує початку.");
@@ -7358,7 +7357,7 @@
         $("digestIssueType").value=r.issue_type==="general"?"general":"digest";digestModeUI();
         for(const [id,url] of Object.entries(r.visual_sources||{}))if(digestUrl(url))digestVisuals.set(id,{url});
         digestVenueChoices();if([...$("digestVenueFilter").options].some(o=>o.value===String(r.venue_id||"")))$("digestVenueFilter").value=r.venue_id||"";
-        $("digestTitle").value=r.title||"";$("digestTarget").value=r.target_url||"";
+        $("digestTitle").value=r.title||"";$("digestTarget").value=window.VA_KR_LINKS.canonical(r.target_url);
         $("digestFrom").value=r.date_from||"";$("digestTo").value=r.date_to||"";
         $("digestText").value=r.text||"";$("digestMedia").value=r.media_url||"";
         $("digestSaveBtn").textContent="Оновити випуск";
