@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal · Workspace Split 2 · General Share Card 1.4 · Telegram Publish 1 · FB Sections 1</title>
+<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal · Workspace Split 2 · General Share Card 1.6 · Telegram Publish 1 · FB Sections 1</title>
 <style>
 :root{--bg:#071426;--panel:#102641;--p2:#091d33;--line:#294563;--text:#f7fbff;--muted:#b4c5d8;--blue:#358eff;--green:#1caa67;--yellow:#ecc14d;--red:#d96262}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
@@ -23,7 +23,7 @@ body.directory-mode #directLegacy > summary,body.directory-mode #directLegacy > 
 </head>
 <body><script>if(new URLSearchParams(location.search).get('view')==='recipients')document.body.classList.add('directory-mode');</script><main>
 <div class="top">
- <div class="title"><h1 id="workspaceTitle">📦 VA · Розповсюдження</h1><p id="workspaceSubtitle">Готова продукція → адресат → відправлення · General Share Card 1.4 · Telegram Publish 1 · FB Sections 1</p></div>
+ <div class="title"><h1 id="workspaceTitle">📦 VA · Розповсюдження</h1><p id="workspaceSubtitle">Готова продукція → адресат → відправлення · General Share Card 1.6 · Telegram Publish 1 · FB Sections 1</p></div>
  <div class="flex"><a class="btn soft" href="./advertising-office.html">← Рекламний відділ</a><a class="btn soft" id="switchWorkspace" href="./facebook-groups.html?view=recipients">Рекламні канали</a><a class="btn soft" href="./advertising-office.html?view=planning">Черга / API</a><a class="btn soft" href="./marketing.html" target="_blank" rel="noopener">Marketing</a><button class="btn" id="exportBtn">⬇ Зберегти архів JSON</button><label class="btn fileinput">⬆ Відновити з JSON<input type="file" id="importFile" accept="application/json,.json" /></label></div>
 </div>
 <div class="notice" id="storageWarning">Облік підготовки — автоматично в Marketing. Фактичне відправлення та схвалення підтверджуються у відповідному каналі. Реєстр і журнал поки зберігаються у цьому браузері.</div>
@@ -38,7 +38,7 @@ body.directory-mode #directLegacy > summary,body.directory-mode #directLegacy > 
 <div class="flex" style="margin-top:14px"><button class="btn" id="directAssign" disabled>3. Присвоїти індивідуальне посилання</button><button class="btn primary" id="directCopyLink" disabled>Копіювати готовий допис</button><button class="btn soft" id="directOpen" disabled>Відкрити Facebook</button></div>
 <div id="telegramMediaHint" hidden class="hint" style="margin-top:10px">Telegram: скопіюйте допис, відкрийте адресата та додайте файл до повідомлення. Потрібні права на публікацію; бот ще не підключений.</div><div id="telegramMediaActions" hidden style="margin-top:8px"><button class="btn soft" id="telegramMediaCopy">Копіювати зображення</button> <a class="btn soft hidden" id="telegramMediaFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div><div id="tgPublishBox" class="card hidden" style="margin-top:12px"><h3>Telegram · автоматична публікація</h3><div class="hint">Доступно для власного каналу @krdramikom. Вхід обліковим записом VA. Пароль і токен не зберігаються. PNG, текст і кнопка квитків — одним повідомленням.</div><div id="tgLoginFields" class="formgrid" style="margin-top:8px"><div class="field"><label for="tgEmail">Email адміністратора VA</label><input id="tgEmail" type="email" autocomplete="username"></div><div class="field"><label for="tgPassword">Пароль VA</label><input id="tgPassword" type="password" autocomplete="current-password"></div><div class="span2"><button class="btn primary" id="tgLoginBtn" type="button">Увійти та перевірити бота</button></div></div><div class="flex" style="margin-top:8px"><button class="btn green" id="tgPublishBtn" type="button" disabled>Опублікувати в Telegram</button><button class="btn soft hidden" id="tgLogoutBtn" type="button">Вийти</button><a id="tgPostUrl" class="btn soft hidden" target="_blank" rel="noopener noreferrer">Відкрити опублікований допис</a></div><p id="tgPublishStatus" class="hint" role="status"></p></div>
 <div class="hint" id="directFeedback" role="status" style="margin-top:8px">Скопіюйте готовий допис із клікабельною карткою та вставте у Facebook. Публікацію підтверджуєте у Facebook.</div>
-<div id="generalRegisterBox" class="notice hidden"><b>Реєстрація публічної картки</b><p class="hint">Один раз для кожної нової версії PNG. Ключ не зберігається у браузері. Старі картки залишаються чинними.</p><div class="flex"><input id="generalRegisterKey" type="password" autocomplete="off" placeholder="Ключ реєстрації VA" style="padding:9px;max-width:300px"><button class="btn primary" id="generalRegisterBtn">Зареєструвати картку</button></div><span id="generalRegisterStatus" class="hint" role="status"></span></div><details style="margin-top:12px" id="directShareSettings"><summary>Налаштування карток Facebook (одноразово)</summary><div class="field" style="margin-top:8px"><label for="directShareEndpoint">HTTPS-адреса VA Share Card</label><input type="url" id="directShareEndpoint" placeholder="https://…workers.dev" autocomplete="off"><div class="flex"><button class="btn soft" id="directShareSave">Перевірити та зберегти</button><span class="hint" id="directShareStatus" role="status"></span></div></div></details>
+<div id="generalRegisterBox" class="notice hidden"><b>Реєстрація публічної картки</b><p class="hint">Один раз для кожної нової версії PNG та цілі. Ключ не зберігається у браузері. Старі картки залишаються чинними.</p><div class="flex"><input id="generalRegisterKey" type="password" autocomplete="off" placeholder="Ключ реєстрації VA" style="padding:9px;max-width:300px"><button class="btn primary" id="generalRegisterBtn">Зареєструвати картку</button></div><span id="generalRegisterStatus" class="hint" role="status"></span></div><details style="margin-top:12px" id="directShareSettings"><summary>Налаштування карток Facebook (одноразово)</summary><div class="field" style="margin-top:8px"><label for="directShareEndpoint">HTTPS-адреса VA Share Card</label><input type="url" id="directShareEndpoint" placeholder="https://…workers.dev" autocomplete="off"><div class="flex"><button class="btn soft" id="directShareSave">Перевірити та зберегти</button><span class="hint" id="directShareStatus" role="status"></span></div></div></details>
 <details id="directManualDetails" style="margin-top:8px"><summary>Ручний спосіб (для матеріалів без публічної картки)</summary><div class="flex" style="margin-top:8px"><button class="btn soft" id="directManual" disabled>Копіювати текст + відкрити Facebook</button><button class="btn soft" id="directImage" disabled>Копіювати зображення</button><a class="btn soft hidden" id="directFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div></details>
 
 </section>
@@ -674,21 +674,33 @@ const SHARE_GENERAL = new Map([["local-digest:weekly-mx5zluq1-qb2uaxj", {"id": "
 // Each signed card is immutable and keyed by exact artwork version. No admin key persisted.
 const GENERAL_CACHE='va_general_signed_cards_v1';
 let generalBusy=false;
+// Explicit public city pages for local general issues. The Worker independently validates this enum.
+function generalDestination(raw){
+ if(krStorefront(raw))return 'afisha';
+ try{
+  const u=new URL(raw);
+  if(u.origin!==window.VA_KR_LINKS.CITY||u.username||u.password||u.hash||u.search)return '';
+  if(['/','/index.html'].includes(u.pathname))return 'home';
+  if(u.pathname==='/pilot/participant.html')return 'participant';
+ }catch{}
+ return '';
+}
 function generalDescriptor(material){
- if(!material||material.kind!=='png'||!/^local-digest:weekly-[a-z0-9-]{5,100}$/.test(material.sourceId)||material.seanceId||!krStorefront(material.targetUrl))return null;
+ if(!material||material.kind!=='png'||!/^local-digest:weekly-[a-z0-9-]{5,100}$/.test(material.sourceId)||material.seanceId)return null;
+ const destination=generalDestination(material.targetUrl);if(!destination)return null;
  const prefix='https://fhusjlkneckbvnrdhbil.supabase.co/storage/v1/object/public/content-studio/ready/digests/';
  const file=String(material.mediaUrl||'').startsWith(prefix)?material.mediaUrl.slice(prefix.length):'';
  if(!/^\d{10,16}-[A-Za-z0-9_.-]{1,180}\.png$/i.test(file)||!material.title||material.title.length>180)return null;
- return {id:material.sourceId.slice('local-digest:'.length),title:material.title,file};
+ return {id:material.sourceId.slice('local-digest:'.length),title:material.title,file,...(destination==='afisha'?{}:{destination})};
 }
-function generalCacheKey(p){return JSON.stringify([shareOrigin,p.id,p.title,p.file]);}
+function generalCacheKey(p){return JSON.stringify([shareOrigin,p.id,p.title,p.file,...(p.destination?[p.destination]:[])]);}
 function signedPath(p){try{const v=JSON.parse(localStorage.getItem(GENERAL_CACHE)||'{}')[generalCacheKey(p)];return typeof v==='string'&&/^\/g\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(v)&&v.length<1510?v:'';}catch{return '';}}
 async function registerGeneral(){
  const x=directCurrent(),material=x?.choice.startsWith('warehouse:')?x:directWarehouse.find(y=>directEqual(y,x));const p=generalDescriptor(material),input=$('generalRegisterKey'),token=input.value.trim();
  if(!p||!shareOrigin||generalBusy||$('directChannel').value!=='facebook')return;if(shareOrigin!=='https://va-share-card.monks-ef6.workers.dev'){$('generalRegisterStatus').textContent='Перевірте адресу VA Share Card. Ключ не надіслано.';return;}if(token.length<32){$('generalRegisterStatus').textContent='Вкажіть ключ (щонайменше 32 символи).';return;}
  input.value='';generalBusy=true;$('generalRegisterBtn').disabled=true;$('generalRegisterStatus').textContent='Реєструємо…';
  try{const origin=shareEndpoint(shareOrigin),r=await fetch(origin+'/register-general',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(p),redirect:'error',signal:AbortSignal.timeout(12000)});const data=await r.json();if(!r.ok)throw Error(data.error||'HTTP '+r.status);if(typeof data.path!=='string'||!/^\/g\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(data.path))throw Error('Некоректна відповідь Worker.');
- const cache=JSON.parse(localStorage.getItem(GENERAL_CACHE)||'{}');cache[JSON.stringify([origin,p.id,p.title,p.file])]=data.path;localStorage.setItem(GENERAL_CACHE,JSON.stringify(cache));shareChecks.clear();$('generalRegisterStatus').textContent='Картку зареєстровано.';
+ const cache=JSON.parse(localStorage.getItem(GENERAL_CACHE)||'{}');cache[generalCacheKey(p)]=data.path;localStorage.setItem(GENERAL_CACHE,JSON.stringify(cache));shareChecks.clear();$('generalRegisterStatus').textContent='Картку зареєстровано.';
  }catch(e){$('generalRegisterStatus').textContent=e.message;}finally{generalBusy=false;$('generalRegisterBtn').disabled=false;directRender();}
 }
 function shareEndpoint(raw){const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/'||u.port)throw Error('Вкажіть лише кореневу HTTPS-адресу Worker.');return u.origin;}
@@ -699,9 +711,11 @@ function directSharePlan(x,c,tracked){
  const general=material&&SHARE_GENERAL.get(material.sourceId);
  const staticOK=general&&material.title===general.title&&material.mediaUrl===general.mediaUrl&&window.VA_KR_LINKS.same(material.targetUrl,general.targetUrl)&&!material.seanceId;
  const desc=generalDescriptor(material),registered=desc?signedPath(desc):'';
- if(!material||material.kind!=='png'||(!SHARE_ID.test(material.sourceId)&&!staticOK&&!desc))return {error:'Публічна картка доступна для готового PNG зі складу Studio або загального випуску з ціллю /afisha.'};
+ if(!material||material.kind!=='png'||(!SHARE_ID.test(material.sourceId)&&!staticOK&&!desc))return {error:'Публічна картка доступна для готового PNG зі складу Studio. Для загального випуску оберіть афішу, головну сторінку або вхід учасників Простору.'};
+ // Do not silently replace a different, more specific participant URL with the home link.
+ if(desc?.destination==='home'&&/https:\/\/kr\.vash-admin\.com\/pilot\/participant\.html(?:[?\s]|$)/i.test(material.text||''))return {error:'У тексті є посилання на кабінет учасника. У Studio задайте ту саму ціль: https://kr.vash-admin.com/pilot/participant.html, збережіть випуск і оновіть склад.'};
  if(desc&&!staticOK&&!registered)return {error:'Зареєструйте нову версію публічної картки нижче.',register:true};
- if(material.targetUrl){let target;try{target=new URL(material.targetUrl);}catch{return {error:'Некоректна ціль матеріалу.'};}if(target.origin!==window.VA_KR_LINKS.OLD&&!window.VA_KR_LINKS.parse(target.href))return {error:'Картка підтримує лише дозволені цільові посилання VA та Простору.'};}
+ if(material.targetUrl){let target;try{target=new URL(material.targetUrl);}catch{return {error:'Некоректна ціль матеріалу.'};}if(target.origin!==window.VA_KR_LINKS.OLD&&!window.VA_KR_LINKS.parse(target.href)&&!generalDestination(target.href))return {error:'Картка підтримує лише дозволені цільові посилання VA та Простору.'};}
  try{
   const u=new URL(registered||('/m/'+(staticOK?general.id:material.sourceId)),shareEndpoint(shareOrigin));
   if(tracked){const t=new URL(tracked),c=t.searchParams.get('utm_campaign'),d=t.searchParams.get('utm_content'),p=t.searchParams.get('va_parent_campaign');if(!/^VAC-CH-[a-f0-9]{32}$/i.test(c||'')||!/^DST-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(d||'')||p&&!/^VAC-(?!CH-)[A-Za-z0-9_-]{1,150}$/.test(p))throw Error('Некоректні збережені мітки.');for(const [k,v] of Object.entries({utm_source:'facebook',utm_medium:'outreach',utm_campaign:c,utm_content:d,...(p?{va_parent_campaign:p}:{})}))u.searchParams.set(k,v);}
@@ -769,7 +783,11 @@ async function directLoad(){
 function directPostText(c,url){
  let txt=String(c.text||'');const target=String(url||c.targetUrl||'');const city=window.VA_KR_LINKS.parse(target)?.url.origin===window.VA_KR_LINKS.CITY;const base=city?window.VA_KR_LINKS.canonical(c.targetUrl):c.targetUrl;if(city)txt=window.VA_KR_LINKS.text(txt);
  if(txt.includes('{{LINK}}'))txt=txt.replaceAll('{{LINK}}',target);
- else if(base&&target!==base&&!txt.includes(target))txt=txt.replaceAll(base,target);
+ else if(base&&target!==base&&!txt.includes(target)){
+  const escape=ch=>ch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const pattern=new RegExp(Array.from(base).map(escape).join('[ \\t]*')+'(?=$|\\s|[),.!;])','g');
+  txt=txt.replace(pattern,()=>target);
+ }
  return target&&!txt.includes(target)?[txt,target].filter(Boolean).join('\n\n'):txt;
 }
 // Ready Post 1: one clipboard action, the Studio text and only the share-card URL
@@ -903,7 +921,7 @@ function renderRecipientDirectory(){
  $('recipientRows').innerHTML=groups.map(g=>`<div class="directory-item"><div><div class="name">${safe(g.name)} · ${safe(recipientTypeLabel(g))}</div><div class="group-info">${safe(g.url)}</div><span class="tag ${isBlocked(g)?'bad':'ok'}">${g.archived?'В архіві':isBlocked(g)?'Виключено':safe(POLICY[g.policy]||g.policy)}</span><span class="tag">${safe(PRIORITY[g.priority]||'')}</span></div><div class="flex">${g.archived?`<button class="btn green" data-recipient-restore="${safe(g.id)}">Відновити</button>`:`<button class="btn soft" data-recipient-edit="${safe(g.id)}">Редагувати</button><button class="btn soft" data-recipient-open="${safe(g.id)}">Відкрити</button><button class="btn red" data-recipient-archive="${safe(g.id)}">Видалити</button>`}</div></div>`).join('')||'<p class="hint">Адресатів не знайдено.</p>';
 }
 if(DIRECTORY_MODE){
- $('workspaceTitle').textContent='📣 VA · Рекламні канали';$('workspaceSubtitle').textContent='Довідник адресатів · General Share Card 1.4 · Telegram Publish 1 · FB Sections 1';$('switchWorkspace').textContent='Розповсюдження';$('switchWorkspace').href='./facebook-groups.html?view=distribution';
+ $('workspaceTitle').textContent='📣 VA · Рекламні канали';$('workspaceSubtitle').textContent='Довідник адресатів · General Share Card 1.6 · Telegram Publish 1 · FB Sections 1';$('switchWorkspace').textContent='Розповсюдження';$('switchWorkspace').href='./facebook-groups.html?view=distribution';
  $('directLegacy').open=true;
  $('recipientSearch').addEventListener('input',renderRecipientDirectory);$('recipientTabs').addEventListener('click',e=>{const b=e.target.closest('[data-section]');if(!b)return;recipientSection=b.dataset.section;renderRecipientDirectory();});
  $('showArchivedRecipients').addEventListener('change',renderRecipientDirectory);
