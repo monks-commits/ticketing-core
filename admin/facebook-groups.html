@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal · Workspace Split 2 · General Share Card 1.6 · Telegram Publish 1 · FB Sections 1</title>
+<title>VA — Facebook-групи · Link Fix 1.1 · CRO 1 · Finance 1 · Direct Distribution 4 · Share Card 1 · Ready Post 1 · Marketing Journal · Workspace Split 2 · General Share Card 1.6 · Telegram Publish 1 · FB Sections 1 · Облік 1</title>
 <style>
 :root{--bg:#071426;--panel:#102641;--p2:#091d33;--line:#294563;--text:#f7fbff;--muted:#b4c5d8;--blue:#358eff;--green:#1caa67;--yellow:#ecc14d;--red:#d96262}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
@@ -18,12 +18,30 @@ body:not(.directory-mode) #directLegacy,body:not(.directory-mode) #recipientDire
 body.directory-mode #directLegacy > summary,body.directory-mode #directLegacy > .flex{display:none!important}
 #recipientRows{max-height:45vh;overflow:auto}.directory-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.directory-item:last-child{border:0}.directory-item .name{overflow-wrap:anywhere}.directory-item .flex{flex-shrink:0}
 .recipient-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.recipient-tabs .btn[aria-pressed="true"]{background:#227be6;border-color:#227be6}.recipient-tabs .btn{white-space:normal}.recipient-tabs .tab-count{font-size:11px;opacity:.85;margin-left:5px}
+
+.direct-journal{border:1px solid var(--line);background:var(--p2);border-radius:9px;padding:12px;margin:14px 0}
+.direct-journal[hidden],.direct-result[hidden]{display:none!important}
+.direct-journal-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.direct-journal-head h3{margin:0}
+.direct-journal-counts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.direct-journal-counts button{border:1px solid var(--line);background:var(--panel);color:var(--text);text-align:left;border-radius:7px;padding:10px;cursor:pointer;min-width:0}
+.direct-journal-counts button[aria-pressed="true"]{outline:2px solid #57a4ff;outline-offset:-2px;background:#173d63}
+.direct-journal-counts strong{display:block;font-size:1.4rem;color:#b7d9ff;font-variant-numeric:tabular-nums}
+.direct-journal-counts small{display:block;font-size:12px;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.direct-journal-counts button[aria-pressed="true"] small{color:#e2efff}
+.direct-result{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:12px;background:var(--p2)}
+.direct-result-title{font-weight:700;margin:0 0 8px}
+.direct-result .flex{gap:6px}
+.direct-result button:disabled{opacity:.55}
+#directNextUnsent{white-space:normal}
+@media(max-width:1050px){.direct-journal-counts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:650px){.direct-journal-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script src="../shared/kr-public-links.js?v=1"></script>
 </head>
 <body><script>if(new URLSearchParams(location.search).get('view')==='recipients')document.body.classList.add('directory-mode');</script><main>
 <div class="top">
- <div class="title"><h1 id="workspaceTitle">📦 VA · Розповсюдження</h1><p id="workspaceSubtitle">Готова продукція → адресат → відправлення · General Share Card 1.6 · Telegram Publish 1 · FB Sections 1</p></div>
+ <div class="title"><h1 id="workspaceTitle">📦 VA · Розповсюдження</h1><p id="workspaceSubtitle">Готова продукція → адресат → відправлення · General Share Card 1.6 · Telegram Publish 1 · FB Sections 1 · Облік 1</p></div>
  <div class="flex"><a class="btn soft" href="./advertising-office.html">← Рекламний відділ</a><a class="btn soft" id="switchWorkspace" href="./facebook-groups.html?view=recipients">Рекламні канали</a><a class="btn soft" href="./advertising-office.html?view=planning">Черга / API</a><a class="btn soft" href="./marketing.html" target="_blank" rel="noopener">Marketing</a><button class="btn" id="exportBtn">⬇ Зберегти архів JSON</button><label class="btn fileinput">⬆ Відновити з JSON<input type="file" id="importFile" accept="application/json,.json" /></label></div>
 </div>
 <div class="notice" id="storageWarning">Облік підготовки — автоматично в Marketing. Фактичне відправлення та схвалення підтверджуються у відповідному каналі. Реєстр і журнал поки зберігаються у цьому браузері.</div>
@@ -34,10 +52,27 @@ body.directory-mode #directLegacy > summary,body.directory-mode #directLegacy > 
  <div class="field"><label for="directMaterial">1. Оберіть готовий матеріал</label><select id="directMaterial"></select><input id="directSearch" type="search" autocomplete="off" placeholder="Пошук матеріалу"/><div class="flex"><button class="btn soft small" id="directRefresh">Оновити склад</button><span id="directLoadState" class="hint" role="status"></span></div></div>
  <div class="field"><label for="directRecipient">2. Оберіть адресата</label><div class="field" id="directFbTypeField"><label for="directFbType">Тип адресата Facebook</label><select id="directFbType"><option value="all">Усі Facebook</option><option value="group">Групи</option><option value="page">Сторінки</option><option value="profile">Особисті акаунти</option><option value="unknown">Не визначено</option></select></div><select id="directRecipient"></select><input id="directGroupSearch" type="search" autocomplete="off" placeholder="Пошук групи, сторінки або профілю"/><div id="directRecipientState" class="hint"></div><a id="directGroupUrl" class="hint hidden" target="_blank" rel="noopener noreferrer">Відкрити адресата</a></div>
 </div>
+<section id="directJournal" class="direct-journal" hidden aria-label="Облік розсилки">
+  <div class="direct-journal-head"><h3>Облік розсилки</h3><button type="button" id="directNextUnsent" class="btn soft small">Наступний без відправлення →</button></div>
+  <p id="directJournalTotals" class="hint" role="status" style="margin:0 0 8px"></p>
+  <div id="directJournalCounts" class="direct-journal-counts" role="group" aria-label="Фільтр адресатів за результатом"></div>
+  <p id="directJournalFilterHint" class="hint" style="margin:7px 0 0"></p>
+</section>
 <div class="direct-preview" style="margin-top:15px"><div id="directMedia"></div><div style="min-width:0"><h3 id="directTitle">Оберіть матеріал</h3><div class="text-preview" id="directText"></div><div class="hint" id="directLink"></div></div></div>
 <div class="flex" style="margin-top:14px"><button class="btn" id="directAssign" disabled>3. Присвоїти індивідуальне посилання</button><button class="btn primary" id="directCopyLink" disabled>Копіювати готовий допис</button><button class="btn soft" id="directOpen" disabled>Відкрити Facebook</button></div>
 <div id="telegramMediaHint" hidden class="hint" style="margin-top:10px">Telegram: скопіюйте допис, відкрийте адресата та додайте файл до повідомлення. Потрібні права на публікацію; бот ще не підключений.</div><div id="telegramMediaActions" hidden style="margin-top:8px"><button class="btn soft" id="telegramMediaCopy">Копіювати зображення</button> <a class="btn soft hidden" id="telegramMediaFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div><div id="tgPublishBox" class="card hidden" style="margin-top:12px"><h3>Telegram · автоматична публікація</h3><div class="hint">Доступно для власного каналу @krdramikom. Вхід обліковим записом VA. Пароль і токен не зберігаються. PNG, текст і кнопка квитків — одним повідомленням.</div><div id="tgLoginFields" class="formgrid" style="margin-top:8px"><div class="field"><label for="tgEmail">Email адміністратора VA</label><input id="tgEmail" type="email" autocomplete="username"></div><div class="field"><label for="tgPassword">Пароль VA</label><input id="tgPassword" type="password" autocomplete="current-password"></div><div class="span2"><button class="btn primary" id="tgLoginBtn" type="button">Увійти та перевірити бота</button></div></div><div class="flex" style="margin-top:8px"><button class="btn green" id="tgPublishBtn" type="button" disabled>Опублікувати в Telegram</button><button class="btn soft hidden" id="tgLogoutBtn" type="button">Вийти</button><a id="tgPostUrl" class="btn soft hidden" target="_blank" rel="noopener noreferrer">Відкрити опублікований допис</a></div><p id="tgPublishStatus" class="hint" role="status"></p></div>
 <div class="hint" id="directFeedback" role="status" style="margin-top:8px">Скопіюйте готовий допис із клікабельною карткою та вставте у Facebook. Публікацію підтверджуєте у Facebook.</div>
+<section id="directResult" class="direct-result" hidden>
+  <p id="directResultTitle" class="direct-result-title"></p>
+  <div class="flex" id="directResultButtons" aria-label="Підтвердити фактичний результат">
+    <button type="button" class="btn soft" data-direct-result="pending">На модерацію</button>
+    <button type="button" class="btn green" data-direct-result="published">Опубліковано</button>
+    <button type="button" class="btn red" data-direct-result="rejected">Відхилено / видалено</button>
+    <button type="button" class="btn soft" data-direct-result="skipped">Пропущено</button>
+    <button type="button" class="btn soft small" data-direct-result="not_sent">Не відправлено</button>
+  </div>
+  <p id="directResultMessage" class="hint" role="status" style="margin:7px 0 0">Підтверджуйте результат лише після дії у відповідному каналі. Дані зберігаються у спільному журналі Marketing.</p>
+</section>
 <div id="generalRegisterBox" class="notice hidden"><b>Реєстрація публічної картки</b><p class="hint">Один раз для кожної нової версії PNG та цілі. Ключ не зберігається у браузері. Старі картки залишаються чинними.</p><div class="flex"><input id="generalRegisterKey" type="password" autocomplete="off" placeholder="Ключ реєстрації VA" style="padding:9px;max-width:300px"><button class="btn primary" id="generalRegisterBtn">Зареєструвати картку</button></div><span id="generalRegisterStatus" class="hint" role="status"></span></div><details style="margin-top:12px" id="directShareSettings"><summary>Налаштування карток Facebook (одноразово)</summary><div class="field" style="margin-top:8px"><label for="directShareEndpoint">HTTPS-адреса VA Share Card</label><input type="url" id="directShareEndpoint" placeholder="https://…workers.dev" autocomplete="off"><div class="flex"><button class="btn soft" id="directShareSave">Перевірити та зберегти</button><span class="hint" id="directShareStatus" role="status"></span></div></div></details>
 <details id="directManualDetails" style="margin-top:8px"><summary>Ручний спосіб (для матеріалів без публічної картки)</summary><div class="flex" style="margin-top:8px"><button class="btn soft" id="directManual" disabled>Копіювати текст + відкрити Facebook</button><button class="btn soft" id="directImage" disabled>Копіювати зображення</button><a class="btn soft hidden" id="directFile" target="_blank" rel="noopener noreferrer">Відкрити файл</a></div></details>
 
@@ -572,7 +607,7 @@ function importBridge(){let raw;try{raw=JSON.parse(localStorage.getItem(BRIDGE_K
 $('receiveBridgeBtn').onclick=()=>{importBridge();renderCampaigns();render()};
 $('groupUrl').addEventListener('input',updateGroupTypeField);$('saveGroupBtn').onclick=saveGroup;$('cancelEditBtn').onclick=groupFormClear;$('bulkImportBtn').onclick=importBulk;$('exportBtn').onclick=exportJSON;
 $('exportCsvBtn').onclick=()=>download('VA_FB_GROUPS_'+new Date().toISOString().slice(0,10)+'.csv','\ufeff'+[['name','url','policy','priority','excluded','tags','notes','fbType'],...db.groups.map(x=>[x.name,x.url,x.policy,x.priority,x.excluded?'yes':'no',x.tags,x.notes,facebookType(x)])].map(row=>row.map(csv).join(';')).join('\r\n'),'text/csv;charset=utf-8');
-$('importFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>12*1024*1024)throw Error('Файл завеликий.');const proposed=parseJSON(await file.text());if(!confirm('Відновити дані з файлу? Поточний локальний реєстр буде замінено. Спочатку бажано експортувати його.'))return;db=proposed;normalizeTargets();selectedGroup=null;selectedCampaign=db.campaigns[0]?.id||null;if(save()){renderCampaigns();render();msg('Резервну копію відновлено.')}}catch(err){msg(err.message,'bad')}finally{e.target.value=''}};
+$('importFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>12*1024*1024)throw Error('Файл завеликий.');const proposed=parseJSON(await file.text());if(!confirm('Відновити дані з файлу? Поточний локальний реєстр буде замінено. Спочатку бажано експортувати його.'))return;db=proposed;normalizeTargets();selectedGroup=null;selectedCampaign=db.campaigns[0]?.id||null;if(save()){renderCampaigns();render();directJournalFilter='all';directRecipient='';directSelected='';directRender();msg('Резервну копію відновлено.')}}catch(err){msg(err.message,'bad')}finally{e.target.value=''}};
 $('campaignSelect').onchange=e=>{selectedCampaign=e.target.value||null;renderCampaigns();render()};$('newCampaignBtn').onclick=()=>{selectedCampaign=null;renderCampaigns();$('campaignTitle').focus()};$('saveCampaignBtn').onclick=()=>{try{upsertCampaign()}catch(e){msg(e.message,'bad')}};
 $('copyPostBtn').onclick=async()=>{try{upsertCampaign();await copy(payload());msg('Допис скопійовано. Посилання додається тільки якщо воно вказане.')}catch(e){msg(e.message,'bad')}};
 $('openTargetBtn').onclick=()=>{const u=safeUrl($('campaignUrl').value);if(u)window.open(u,'_blank','noopener,noreferrer');else msg('Перевірте посилання на квитки.','bad')};$('openMediaBtn').onclick=()=>{const u=safeUrl($('campaignMedia').value);if(u)window.open(u,'_blank','noopener,noreferrer');else msg('Додайте правильне посилання на афішу.','bad')};
@@ -604,7 +639,7 @@ $('financePassword').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preven
 load();updateGroupTypeField();if(db.groups.length===0){db.groups.push({id:id(),name:'Група 1107907784152777',url:'https://www.facebook.com/groups/1107907784152777/',policy:'unknown',priority:'high',excluded:false,tags:'Кривий Ріг',notes:'Додана з наданого посилання; умови розміщення слід перевірити',updatedAt:new Date().toISOString()});save()}if(!DIRECTORY_MODE)importBridge();if(!selectedCampaign)selectedCampaign=db.campaigns[0]?.id||null;if(!selectedGroup)selectedGroup=db.groups[0]?.id||null;renderCampaigns();render();
 
 // Direct Distribution 2 · Simple: same warehouse, same registry, same link identities.
-let directWarehouse=[], directBusy=false, directSelected='', directRecipient='';
+let directWarehouse=[], directBusy=false, directSelected='', directRecipient='', directJournalFilter='all';
 const directNormalize=(x,weekly=false)=>({
  sourceId:String(weekly?'local-digest:'+x.id:x.id),
  title:String(x.title||x.file_name||'Готовий комплект'),
@@ -729,16 +764,72 @@ function checkShareCard(url){
  return shareChecks.get(url);
 }
 async function saveShareEndpoint(){const b=$('directShareSave');b.disabled=true;try{const origin=shareEndpoint($('directShareEndpoint').value.trim());const r=await fetch(origin+'/health',{method:'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});if(!r.ok||r.headers.get('x-va-share-card')!=='1'||r.headers.get('x-va-card-ready')!=='health')throw Error('VA Share Card 1 не знайдено.');localStorage.setItem(SHARE_CONFIG_KEY,origin);shareOrigin=origin;shareChecks.clear();$('directShareStatus').textContent='Підключено.';$('directShareSettings').open=false;directRender();}catch(e){$('directShareStatus').textContent=e.message;}finally{b.disabled=false;}}
+// Local journal remains the single source of truth; one latest status per material/recipient.
+const DIRECT_STATES=[['all','Усі адресати'],['not_sent','Не відправлено / без обліку'],['prepared','Підготовлено'],['pending','На модерації'],['published','Опубліковано'],['rejected','Відхилено / видалено'],['skipped','Пропущено']];
+function directLatest(c){
+ const result=new Map();
+ if(c)for(const row of db.journal)if(row.campaignId===c.id)result.set(row.groupId,row);
+ return result;
+}
+function directState(latest,g){const value=latest.get(g.id)?.status;return Object.hasOwn(RESULT,value)?value:'not_sent';}
+function directScope(latest){
+ const channel=$('directChannel').value,fbSection=$('directFbType').value;
+ // Blocked/archived recipients without history cannot be sent to. Preserve those with history.
+ return db.groups.filter(g=>recipientChannel(g)===channel&&(channel!=='facebook'||fbSection==='all'||facebookType(g)===fbSection)&&(!isBlocked(g)||latest.has(g.id)))
+  .sort((a,b)=>a.name.localeCompare(b.name,'uk'));
+}
+function directNextAvailable(){
+ const c=directFindStored(directCurrent()),latest=directLatest(c);
+ return directScope(latest).filter(g=>!isBlocked(g)&&directState(latest,g)==='not_sent');
+}
+function directJournalRender(x,g,c,latest,scope){
+ const panel=$('directJournal'),result=$('directResult');
+ panel.hidden=!x;result.hidden=!x||!g;
+ if(!x)return;
+ const counts=Object.fromEntries(DIRECT_STATES.map(([key])=>[key,0]));counts.all=scope.length;
+ for(const item of scope)counts[directState(latest,item)]++;
+ const sent=counts.pending+counts.published+counts.rejected;
+ $('directJournalTotals').textContent='Підтверджено відправлення: '+sent+' · Підготовлено, результат ще не підтверджено: '+counts.prepared;
+ $('directJournalCounts').innerHTML=DIRECT_STATES.map(([key,label])=>'<button type="button" data-direct-filter="'+key+'" aria-pressed="'+(directJournalFilter===key)+'"><strong>'+counts[key]+'</strong><small>'+label+'</small></button>').join('');
+ $('directNextUnsent').disabled=directBusy||!directNextAvailable().length;
+ const filtered=scope.filter(item=>directJournalFilter==='all'||directState(latest,item)===directJournalFilter);
+ $('directJournalFilterHint').textContent='Адресатів за фільтром: '+filtered.length+' із '+scope.length+'. Копіювання ≠ відправлення.'+(g&&directJournalFilter!=='all'&&directState(latest,g)!==directJournalFilter?' Обраний адресат залишено для перевірки результату.':'');
+ if(!g)return;
+ const current=directState(latest,g);
+ $('directResultTitle').textContent=g.name+' · '+(current==='rejected'?'Відхилено / видалено':RESULT[current]);
+ for(const b of $('directResultButtons').querySelectorAll('button'))b.disabled=directBusy||b.dataset.directResult===current;
+}
+function directConfirmResult(state){
+ const x=directCurrent(),g=db.groups.find(y=>y.id===directRecipient);
+ if(directBusy||!x||!g||!['not_sent','pending','published','rejected','skipped'].includes(state))return;
+ try{
+  const existing=directFindStored(x),last=existing?record(g.id,existing.id):null;
+  if((last?.status||'not_sent')===state)return;
+  if(last&&['pending','published','rejected'].includes(last.status)&&(['not_sent','skipped'].includes(state)||(state==='pending'&&last.status!=='pending'))&&
+     !confirm('Змінити попередній підтверджений результат для «'+g.name+'» на «'+(state==='rejected'?'Відхилено / видалено':RESULT[state])+'»?'))return;
+  const c=directStoreMaterial(x),now=new Date().toISOString();
+  const entry={id:id(),groupId:g.id,campaignId:c.id,status:state,url:last?.url||'',note:'Підтверджено оператором у Розповсюдженні',at:now,publishedAt:state==='published'?now:''};
+  db.journal.push(entry);
+  if(!save()){db.journal.pop();throw Error('Не вдалося зберегти результат.');}
+  $('directResultMessage').textContent='Результат збережено у журналі Marketing.';$('directFeedback').textContent='Результат оновлено.';
+  renderCampaigns();render();directRender();
+ }catch(e){$('directResultMessage').textContent=e.message;}
+}
 function directRender(){
  const search=$('directSearch').value.trim().toLowerCase(),gs=$('directGroupSearch').value.trim().toLowerCase();
  if(!directChoices().some(x=>x.choice===directSelected))directSelected='';
  const choices=directChoices().filter(x=>x.choice===directSelected||`${x.title} ${x.label||''}`.toLowerCase().includes(search));
  $('directMaterial').innerHTML='<option value="">Оберіть матеріал…</option>'+choices.map(x=>`<option value="${safe(x.choice)}">${safe(x.title)}${x.label?' · '+safe(x.label):''}</option>`).join('');$('directMaterial').value=directSelected;
  const fbSection=$('directFbType').value, isFb=$('directChannel').value==='facebook';$('directFbTypeField').classList.toggle('hidden',!isFb);
- const selected=db.groups.find(g=>g.id===directRecipient);if(directRecipient&&(!selected||selected.archived||recipientChannel(selected)!==$('directChannel').value||(isFb&&fbSection!=='all'&&facebookType(selected)!==fbSection)))directRecipient='';
- const groups=db.groups.filter(g=>recipientChannel(g)===$('directChannel').value&&!g.archived&&(!isFb||fbSection==='all'||facebookType(g)===fbSection)&&(g.id===directRecipient||[g.name,g.url,g.tags,g.notes].join(' ').toLowerCase().includes(gs))).sort((a,b)=>a.name.localeCompare(b.name,'uk'));
- $('directRecipient').innerHTML='<option value="">Оберіть адресата…</option>'+groups.map(g=>`<option value="${safe(g.id)}">${safe(g.name)}${isFb&&fbSection==='all'?' · '+safe(recipientTypeLabel(g)):''}${isBlocked(g)?' · виключено':''}</option>`).join('');$('directRecipient').value=directRecipient;
- const x=directCurrent(),g=db.groups.find(y=>y.id===directRecipient),c=directFindStored(x),last=g&&c?record(g.id,c.id):null;
+ const x=directCurrent(),c=directFindStored(x),latest=directLatest(c),scope=directScope(latest);
+ if(directRecipient&&!scope.some(g=>g.id===directRecipient))directRecipient='';
+ const groups=scope.filter(g=>g.id===directRecipient||((directJournalFilter==='all'||directState(latest,g)===directJournalFilter)&&[g.name,g.url,g.tags,g.notes].join(' ').toLowerCase().includes(gs)));
+ $('directRecipient').innerHTML='<option value="">Оберіть адресата…</option>'+groups.map(g=>{
+  const state=directState(latest,g),label=state==='rejected'?'Відхилено / видалено':RESULT[state];
+  return `<option value="${safe(g.id)}">${safe(g.name)}${isFb&&fbSection==='all'?' · '+safe(recipientTypeLabel(g)):''}${x?' · '+safe(label):''}${isBlocked(g)?' · виключено':''}</option>`;
+ }).join('');$('directRecipient').value=directRecipient;
+ const g=db.groups.find(y=>y.id===directRecipient),last=g?latest.get(g.id):null;
+ directJournalRender(x,g,c,latest,scope);
  $('directTitle').textContent=x?.title||'Оберіть матеріал';$('directText').textContent=x?.text||'';
  $('directMedia').innerHTML=x?.mediaUrl?(x.kind==='mp4'?`<video controls preload="metadata" src="${safe(x.mediaUrl)}"></video>`:`<img alt="Готовий матеріал" src="${safe(x.mediaUrl)}"/>`):'';
  const stored=c&&g?db.trackingUrls?.[c.id]?.[g.id]:'';const tracked=stored&&recipientChannel(g)==='facebook'?window.VA_KR_LINKS.canonical(stored):stored;
@@ -759,7 +850,7 @@ function directRender(){
  $('directAssign').disabled=directBusy||!x?.targetUrl||!g||isBlocked(g)||!!tracked||['pending','published'].includes(last?.status);
  $('directAssign').textContent=tracked?'3. Індивідуальне посилання присвоєно':x&&!x.targetUrl?'3. Посилання не потрібне':'3. Присвоїти індивідуальне посилання';
  $('directGroupUrl').classList.toggle('hidden',!g);$('directGroupUrl').href=g?.url||'#';
- $('directRecipientState').textContent=g?(isBlocked(g)?'Адресат виключений':last&&['pending','published'].includes(last.status)?'Вже '+RESULT[last.status].toLowerCase()+' · перевірте Marketing':''):'';
+ $('directRecipientState').textContent=g?(isBlocked(g)?'Адресат виключений':last&&['pending','published'].includes(last.status)?'Вже '+RESULT[last.status].toLowerCase()+' · підтверджено в журналі':''):'';
  $('directOpen').disabled=directBusy||!g||isBlocked(g);
  $('directManual').disabled=directBusy||!x||!g||isBlocked(g)||['pending','published'].includes(last?.status);
  $('directImage').disabled=directBusy||!x?.mediaUrl||x.kind==='mp4';
@@ -817,10 +908,10 @@ async function directCopyTrackedLink(){
  directBusy=true;try{
  const c=directStoreMaterial(x);await copy(telegram&&!plan.url?c.text:directCardPostText(c,plan.url,tracked));
  const last=record(g.id,c.id);
- if(!last||!['prepared','pending','published'].includes(last.status)){
+ if(!last||!['prepared','pending','published','rejected','skipped'].includes(last.status)){
  const entry={id:id(),groupId:g.id,campaignId:c.id,status:'prepared',url:'',note:telegram?'Допис Telegram скопійовано':'Готовий допис із карткою скопійовано',at:new Date().toISOString(),publishedAt:''};
  db.journal.push(entry);if(!save()){db.journal.pop();throw Error('Допис скопійовано, але облік не збережено.');}}
- $('directFeedback').textContent=telegram?'Допис скопійовано. Відкрийте Telegram, вставте текст, додайте файл і надішліть. Нічого ще не опубліковано.':'Готовий допис скопійовано. Відкрийте Facebook, вставте Ctrl + V (текст і клікабельна картка) та надішліть. Нічого ще не опубліковано.';
+ $('directFeedback').textContent=telegram?'Допис скопійовано. Відкрийте Telegram, вставте текст, додайте файл і надішліть. Копіювання не публікує допис і не змінює підтверджений результат.':'Готовий допис скопійовано. Відкрийте Facebook, вставте Ctrl + V (текст і клікабельна картка) та надішліть. Копіювання не публікує допис і не змінює підтверджений результат.';
  }catch(e){$('directFeedback').textContent=e.message;}finally{directBusy=false;directRender();}
 }
 async function directPrepare(){
@@ -831,11 +922,11 @@ async function directPrepare(){
  // Start the clipboard operation while the source tab still has focus.
  await copy(post);const fb=window.open(g.url,'_blank');if(fb)fb.opener=null;
  // A clipboard action is preparation, never proof of submission or approval.
- const latest=record(g.id,c.id);if(!latest||!['pending','published'].includes(latest.status)){
+ const latest=record(g.id,c.id);if(!latest||!['prepared','pending','published','rejected','skipped'].includes(latest.status)){
  const entry={id:id(),groupId:g.id,campaignId:c.id,status:'prepared',url:'',note:'Допис скопійовано для відправлення',at:new Date().toISOString(),publishedAt:''};
  db.journal.push(entry);if(!save()){db.journal.pop();throw Error('Допис скопійовано, але облік не збережено.');}}
 
- directSelected=x.choice;renderCampaigns();render();$('directFeedback').textContent=fb?'Допис скопійовано, адресата відкрито. Вставте текст, додайте файл і підтвердьте відправлення у Facebook. Нічого ще не опубліковано.':'Допис скопійовано. Браузер заблокував вкладку. Відкрийте адресата через посилання під його назвою.';
+ directSelected=x.choice;renderCampaigns();render();$('directFeedback').textContent=fb?'Допис скопійовано, адресата відкрито. Вставте текст, додайте файл і підтвердьте відправлення у Facebook. Копіювання не публікує допис і не змінює підтверджений результат.':'Допис скопійовано. Браузер заблокував вкладку. Відкрийте адресата через посилання під його назвою.';
  }catch(e){$('directFeedback').textContent=e.message;}finally{directBusy=false;directRender();}
 }
 async function directCopyImage(){const x=directCurrent();if(!x?.mediaUrl||x.kind==='mp4')return;try{if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Копіювання зображень не підтримується.');const r=await fetch(x.mediaUrl);if(!r.ok)throw Error('Файл недоступний.');let blob=await r.blob();if(blob.type!=='image/png') {const img=await createImageBitmap(blob);const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;canvas.getContext('2d').drawImage(img,0,0);img.close();blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}if(!blob)throw Error('Не вдалося підготувати PNG.');await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);$('directFeedback').textContent='Зображення скопійовано. Вставте його у відкритий допис. Буфер тексту замінено.';}catch(e){$('directFeedback').textContent=e.message+' Скористайтеся «Відкрити файл».';}}
@@ -886,10 +977,13 @@ async function tgPublish(){
 }
 $('tgLoginBtn').onclick=tgLogin;$('tgPublishBtn').onclick=tgPublish;$('tgLogoutBtn').onclick=()=>{tgSession=null;tgReady=false;tgMessage='Ви вийшли.';directRender();};
 
-$('directFbType').onchange=()=>{directRecipient='';$('directGroupSearch').value='';directRender();};$('directChannel').onchange=()=>{directSelected='';directRecipient='';$('directSearch').value='';$('directGroupSearch').value='';$('directFeedback').textContent='Оберіть матеріал та адресата.';directRender();};$('telegramMediaCopy').onclick=directCopyImage;
-$('directMaterial').onchange=e=>{directSelected=e.target.value;directRender();};$('directRecipient').onchange=e=>{directRecipient=e.target.value;directRender();};$('directSearch').oninput=directRender;$('directGroupSearch').oninput=directRender;$('directRefresh').onclick=directLoad;$('directAssign').onclick=directAssignLink;$('directCopyLink').onclick=directCopyTrackedLink;$('directOpen').onclick=()=>{const g=db.groups.find(y=>y.id===directRecipient);if(g&&!isBlocked(g))window.open(g.url,'_blank','noopener,noreferrer');};$('directManual').onclick=directPrepare;$('generalRegisterBtn').onclick=registerGeneral;$('directShareSave').onclick=saveShareEndpoint;$('directShareEndpoint').value=shareOrigin;if(!shareOrigin)$('directShareSettings').open=true;$('directImage').onclick=directCopyImage;
+$('directFbType').onchange=()=>{directRecipient='';directJournalFilter='all';$('directGroupSearch').value='';directRender();};$('directChannel').onchange=()=>{directSelected='';directRecipient='';directJournalFilter='all';$('directSearch').value='';$('directGroupSearch').value='';$('directFeedback').textContent='Оберіть матеріал та адресата.';directRender();};$('telegramMediaCopy').onclick=directCopyImage;
+$('directMaterial').onchange=e=>{directSelected=e.target.value;directJournalFilter='all';$('directResultMessage').textContent='Підтверджуйте результат лише після фактичної дії у відповідному каналі.';$('directFeedback').textContent='Оберіть адресата, скопіюйте допис і зафіксуйте результат.';directRender();};$('directRecipient').onchange=e=>{directRecipient=e.target.value;$('directResultMessage').textContent='Підтверджуйте результат лише після фактичної дії у відповідному каналі.';$('directFeedback').textContent='Оберіть адресата, скопіюйте допис і зафіксуйте результат.';directRender();};
+$('directJournalCounts').addEventListener('click',e=>{const b=e.target.closest('[data-direct-filter]');if(!b||directBusy)return;directJournalFilter=b.dataset.directFilter;directRecipient='';$('directGroupSearch').value='';$('directFeedback').textContent='Оберіть матеріал та адресата.';directRender();});
+$('directNextUnsent').onclick=()=>{const rows=directNextAvailable();if(!rows.length||directBusy)return;const i=rows.findIndex(g=>g.id===directRecipient);directJournalFilter='not_sent';directRecipient=rows[(i+1)%rows.length].id;$('directGroupSearch').value='';$('directResultMessage').textContent='Підтверджуйте результат лише після фактичної дії у відповідному каналі.';$('directFeedback').textContent='Оберіть адресата, скопіюйте допис і зафіксуйте результат.';directRender();};
+$('directResultButtons').addEventListener('click',e=>{const b=e.target.closest('[data-direct-result]');if(b&&!b.disabled)directConfirmResult(b.dataset.directResult);});$('directSearch').oninput=directRender;$('directGroupSearch').oninput=directRender;$('directRefresh').onclick=directLoad;$('directAssign').onclick=directAssignLink;$('directCopyLink').onclick=directCopyTrackedLink;$('directOpen').onclick=()=>{const g=db.groups.find(y=>y.id===directRecipient);if(g&&!isBlocked(g))window.open(g.url,'_blank','noopener,noreferrer');};$('directManual').onclick=directPrepare;$('generalRegisterBtn').onclick=registerGeneral;$('directShareSave').onclick=saveShareEndpoint;$('directShareEndpoint').value=shareOrigin;if(!shareOrigin)$('directShareSettings').open=true;$('directImage').onclick=directCopyImage;
 $('directEditRecipient').onclick=()=>{const g=db.groups.find(y=>y.id===directRecipient);if(g)groupEdit(g);};
-// Marketing owns confirmation; reload the shared registry after another tab updates it.
+// Marketing and Distribution share confirmation; reload the registry when another tab updates it.
 window.addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;try{const v=JSON.parse(e.newValue);if(v.version!==1||!Array.isArray(v.groups)||!Array.isArray(v.campaigns)||!Array.isArray(v.journal))return;db=v;db.trackingUrls??={};renderCampaigns();render();directRender();}catch{}});
 
 // Keep the advanced registry usable; refresh the direct selector after legacy edits.
