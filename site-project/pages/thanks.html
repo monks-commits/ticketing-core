@@ -652,6 +652,13 @@ async function loadPaidOrder() {
 
   const {proofs,mappedSeance} = academyProofCandidates(orderIdFromQs);
   const mappedVenue = mappedSeance ? await safeSeanceVenue(mappedSeance) : '';
+
+if (mappedVenue === "shevchenko") {
+  location.replace("./thanks-native.html?order_id=" +
+    encodeURIComponent(orderIdFromQs));
+  return;
+}
+  
   const academyByCheckout = mappedVenue==='academy' || mappedVenue==='academy-ruhu';
   const claim = proofs.length ? await authenticatedAcademyOrder(orderIdFromQs,proofs)
                              : {result:null,unavailable:false};
