@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://fhusjlkneckbvnrdhbil.supabase.co; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Статус замовлення · Ваш Адмін</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5fa;font:17px/1.55 system-ui,sans-serif;color:#122039}
+main{width:min(92%,730px);margin:clamp(24px,8vh,100px) auto}
+header,article{padding:clamp(22px,5vw,40px);border-radius:24px}
+header{background:linear-gradient(120deg,#0c192c,#203e87);color:white}
+header p{margin:0;font-size:13px;letter-spacing:.085em;color:#d4dff2}
+h1{margin:16px 0 0;font-size:clamp(27px,5vw,42px);line-height:1.15}
+article{background:white;margin-top:18px;box-shadow:0 12px 42px #1423430b}
+#note{margin:0;border-left:4px solid #3468d2;padding-left:16px}
+body[data-status="paid"] #note{border-color:#14a457}
+dl{display:flex;gap:20px;flex-wrap:wrap;margin:24px 0 0}dl[hidden],button[hidden]{display:none}
+dl div{min-width:0;background:#f5f8fb;padding:17px;border-radius:14px;flex:2 1 290px}dl div+div{flex:1 1 150px}
+dt{font-size:14px;color:#52617a}dd{margin:6px 0 0;overflow-wrap:anywhere;font-weight:650}#amount{font-size:22px}
+footer{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-top:28px}button,a{font:650 16px system-ui;cursor:pointer;color:#1b50b7}button{background:#245cdb;color:white;border:0;border-radius:12px;padding:14px 18px}button:disabled{opacity:.6}
+</style>
+</head>
+<body>
+<main aria-live="polite">
+<header><p>ВАШ АДМІН · ТЕАТР ШЕВЧЕНКА</p><h1 id="state">Перевіряємо оплату…</h1></header>
+<article>
+<p id="note">Дочекайтеся відповіді. Якщо кошти списано, не повторюйте оплату.</p>
+<dl id="info" hidden><div><dt>Номер замовлення</dt><dd id="order"></dd></div><div><dt id="caption">Сума замовлення</dt><dd id="amount"></dd></div></dl>
+<footer><button id="check" disabled>Перевірити ще раз</button><a href="./index-shevchenko.html">До афіші театру</a></footer>
+</article></main>
+<script src="./thanks-native.js"></script>
+</body></html>
