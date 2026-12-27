@@ -632,6 +632,17 @@ if (refCode) {
     }
 
     function seatKeyToHuman(k){
+
+const box = /^L([ab])0-M(\d+)$/i.exec(String(k).trim());
+
+if (box) {
+  const name = box[1].toLowerCase() === "a"
+    ? "Ложа А"
+    : "Ложа Б";
+
+  return name + ", місце " + box[2];
+}
+      
       const m = String(k).match(/^([PAB])(\d+)-M(\d+)$/i);
       if (!m) return k;
       const prefix = m[1].toUpperCase();
