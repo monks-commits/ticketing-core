@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src https://fhusjlkneckbvnrdhbil.supabase.co; media-src blob: 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Контроль входу · Ваш Адмін</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.45 system-ui;background:#edf2f8;color:#102344;margin:auto;max-width:550px;padding:16px}h1{font-size:24px;margin:0 0 15px}label{display:block;font-weight:600}input,select,button{font:inherit;padding:12px;border:1px solid #bdcada;border-radius:10px;width:100%;background:white;color:inherit;margin:4px 0 10px}button{font-weight:650;cursor:pointer}button.primary{background:#174da8;color:white}button:disabled{opacity:.5}#result{padding:16px;background:white;border-left:6px solid #2359be;border-radius:10px;margin-bottom:12px;white-space:pre-line;overflow-wrap:anywhere;font-weight:650;font-size:19px}#result[data-kind=yes]{background:#dcfce7;border-color:#168041;color:#074526}#result[data-kind=no]{background:#fff1ec;border-color:#b62b21;color:#862519}video{width:100%;max-height:32vh;background:black}details{margin-bottom:12px}summary{font-weight:600;padding:10px 0}small{display:block}button{touch-action:manipulation}
+</style></head><body>
+<h1>Ваш Адмін · Контроль входу</h1>
+<details open id="setup"><summary>Налаштування входу</summary>
+<label>Режим<select id="mode"><option value="preview">Адміністратор · без погашення</option><option value="admit">Вхід · погасити квиток</option></select></label>
+<label>Театр<select id="venue"><option value="shevchenko">Театр Шевченка</option><option value="academy">Академія руху</option></select></label>
+<label>Ідентифікатор сеансу<input id="session" autocapitalize="off" spellcheck="false" autocomplete="off"></label>
+<label>Вхід<input id="gate" value="gate-1" maxlength="32"></label>
+<label>Секрет режиму<input type="password" autocomplete="off" id="secret"></label></details>
+<div id="context"></div><div id="result" role="status" aria-live="polite">Оберіть режим і сеанс</div>
+<video playsinline muted hidden id="video"></video>
+<button class="primary" id="camera">Сканувати один QR-код</button><button id="stop" hidden>Зупинити камеру</button>
+<label>Код квитка<input autocomplete="off" id="code" autocapitalize="off" spellcheck="false"></label>
+<button id="submit">Перевірити без погашення</button>
+<button id="exit">Завершити роботу й очистити секрет</button>
+<small>Після кожного результату запускайте сканування наступного квитка. Зелений сигнал означає дозвіл на вхід.</small>
+<script src="scan-kr.js"></script></body></html>
